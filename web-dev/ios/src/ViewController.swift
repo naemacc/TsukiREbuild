@@ -9,24 +9,63 @@ final class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate
     // Crash-loop protection: if iOS keeps killing the web process, stop reloading.
     private var terminations: [Date] = []
     private let maxTerminations = 3
-    private let terminationWindow: TimeInterval = 60
+    private let terminationWindow: TimeInterval = 180
+    private var reloadPending = false
     private var failureLabel: UILabel!
 
     private static let appURL = URL(string: "tsuki://tsukihime.desktop/index.html?play")!
 
     // The page treats tsukihime.desktop as an app and looks for window.desktopHost
     // (web/app/js/apphost.js). This is that object, backed by the "host" message handler below.
-    private static let bootScript = """
-    window.__TSUKI_IOS__ = true;
-    (function () {
-      let listener = null;
-      window.desktopHost = {
-        invoke: (name, args) => window.webkit.messageHandlers.host.postMessage({ name: name, args: args || {} }),
-        onEvent: (f) => { listener = f; },
-      };
-      window.__hostEvent = (v) => { if (listener) listener(v); };
-    })();
-    """
+    private static func bootScript(mirror: String?) -> String {
+        let snapshot = mirror ?? "null"
+        return """
+        window.__TSUKI_IOS__ = true;
+        (function () {
+          try {
+            const snap = \(snapshot);
+            if (snap && localStorage.length === 0) {
+              for (const k in snap) localStorage.setItem(k, snap[k]);
+              window.__TSUKI_RESTORED__ = true;
+            }
+          } catch (e) {}
+
+          let listener = null;
+          window.desktopHost = {
+            invoke: (name, args) => window.webkit.messageHandlers.host.postMessage({ name: name, args: args || {} }),
+            onEvent: (f) => { listener = f; },
+          };
+          window.__hostEvent = (v) => { if (listener) listener(v); };
+
+          let timer = null;
+          function dump() {
+            try {
+              const o = {};
+              for (let i = 0; i < localStorage.length; i++) {
+                const k = localStorage.key(i);
+                o[k] = localStorage.getItem(k);
+              }
+              window.webkit.messageHandlers.host.postMessage({ name: "mirror", args: { data: JSON.stringify(o) } });
+            } catch (e) {}
+          }
+          function soon() {
+            if (!timer) timer = setTimeout(() => { timer = null; dump(); }, 8000);
+          }
+          for (const m of ["setItem", "removeItem", "clear"]) {
+            const orig = Storage.prototype[m];
+            Storage.prototype[m] = function () {
+              const r = orig.apply(this, arguments);
+              if (this === localStorage) soon();
+              return r;
+            };
+          }
+          document.addEventListener("visibilitychange", () => { if (document.hidden) dump(); });
+          addEventListener("pagehide", dump);
+          window.__mirrorNow = dump;
+          setTimeout(dump, 5000);
+        })();
+        """
+    }
 
     // iOS skips the opening page, which is where the apps check for updates (home.js). So it is done here, at every
     // launch: once the game's page is up it is confirmed (apphost.js `confirm`), then the site is asked (update.js),
@@ -83,10 +122,6 @@ final class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate
         config.setURLSchemeHandler(SchemeHandler(), forURLScheme: "tsuki")
         config.allowsInlineMediaPlayback = true
         config.mediaTypesRequiringUserActionForPlayback = []
-        config.userContentController.addUserScript(
-            WKUserScript(source: Self.bootScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
-        config.userContentController.addUserScript(
-            WKUserScript(source: Self.updateScript, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
         config.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "host")
 
         webView = WKWebView(frame: .zero, configuration: config)
@@ -128,10 +163,22 @@ final class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate
         loadApp()
         NotificationCenter.default.addObserver(self, selector: #selector(appSuspend),
             name: UIApplication.willResignActiveNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(becameActive),
+            name: UIApplication.didBecomeActiveNotification, object: nil)
+    }
+
+    private func installScripts() {
+        let ucc = webView.configuration.userContentController
+        ucc.removeAllUserScripts()
+        ucc.addUserScript(WKUserScript(source: Self.bootScript(mirror: SaveMirror.shared.read()),
+                                       injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        ucc.addUserScript(WKUserScript(source: Self.updateScript,
+                                       injectionTime: .atDocumentEnd, forMainFrameOnly: true))
     }
 
     private func loadApp() {
         failureLabel.isHidden = true
+        installScripts()
         webView.load(URLRequest(url: Self.appURL))
     }
 
@@ -142,7 +189,29 @@ final class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate
     }
 
     @objc private func appSuspend() {
-        webView.evaluateJavaScript("globalThis.appSuspend && globalThis.appSuspend()", completionHandler: nil)
+        var backgroundTask = UIBackgroundTaskIdentifier.invalid
+        backgroundTask = UIApplication.shared.beginBackgroundTask {
+            UIApplication.shared.endBackgroundTask(backgroundTask)
+            backgroundTask = .invalid
+        }
+        webView.evaluateJavaScript(
+            "globalThis.appSuspend && globalThis.appSuspend(); window.__mirrorNow && window.__mirrorNow()"
+        ) { _, _ in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+                if backgroundTask != .invalid {
+                    UIApplication.shared.endBackgroundTask(backgroundTask)
+                    backgroundTask = .invalid
+                }
+            }
+        }
+    }
+
+    @objc private func becameActive() {
+        guard failureLabel.isHidden else { return }
+        if reloadPending || webView.url == nil {
+            reloadPending = false
+            loadApp()
+        }
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -154,6 +223,11 @@ final class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate
     // iOS kills the web process under memory pressure. Reload, but back off and give up
     // after repeated kills so it never turns into an endless black/flicker loop.
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        if UIApplication.shared.applicationState != .active {
+            reloadPending = true
+            return
+        }
+
         let now = Date()
         terminations = terminations.filter { now.timeIntervalSince($0) < terminationWindow }
         terminations.append(now)
@@ -164,7 +238,12 @@ final class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate
         }
         let delay = 1.5 * Double(terminations.count)
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
-            self?.loadApp()
+            guard let self else { return }
+            if UIApplication.shared.applicationState != .active {
+                self.reloadPending = true
+                return
+            }
+            self.loadApp()
         }
     }
 
@@ -194,6 +273,12 @@ final class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate
         switch name {
         case "info":
             return Updates.shared.info()
+
+        case "mirror":
+            if let text = args["data"] as? String {
+                SaveMirror.shared.write(text)
+            }
+            return nil
 
         case "open":
             if let s = args["url"] as? String, let url = URL(string: s),
