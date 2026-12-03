@@ -43,6 +43,7 @@ The restore picks the newest saved copy. `ignore_cache` skips both restores. Non
 | `src/ViewController.swift` | The web view, the page's bridge to the app, downloads, the update check at launch                                                 |
 | `src/SchemeHandler.swift`  | Answers the page's requests from files                                                                                            |
 | `src/Updates.swift`        | Downloads, checks and switches to an update (the twin of `Updates.java`)                                                          |
+| `src/SaveMirror.swift`     | Keeps an external copy of `localStorage` and restores it if WebKit reports an empty store                                         |
 
 ## How it works
 
@@ -50,9 +51,9 @@ The restore picks the newest saved copy. `ignore_cache` skips both restores. Non
 - **Where a file comes from.** First the active update (`Updates.activeRoot`), then `Documents/assets` for anything under `assets/` (reachable through the Files app, which is also a way to add the game's files by hand), then the app's own `www`, then the files fetched earlier (Caches). A file under `assets/` found in none of them is fetched from the site (below). Files are read in 1 MiB pieces and handed over one at a time, so a movie never sits whole in memory. `Range` requests are answered (movies need them), `HEAD` too, and a range past the end gets a 416.
 - **The bridge.** `apphost.js` asks the app for what a browser would do through `window.desktopHost`, an object the app injects before the page's scripts (`bootScript` in `ViewController`). Its `invoke` goes to a message handler named `host`, answered by `ViewController.host`; progress comes back through `window.__hostEvent`. The app reports itself as `kind: "desktop"`. The commands are the ones `apphost.js` lists: `info`, `open` (an http or https page, in Safari), `saveFile` (the iOS share sheet), `fetchText`, `stage`, `cancel`, `apply`, `confirm`. A link in the page opens in Safari, and a download from the page (`Export`) goes to the share sheet.
 - **The screen.** Landscape only, full screen under the notch and home bar (`contentInsetAdjustmentBehavior = .never`), status bar and home indicator hidden, the edge swipes deferred so a swipe from the screen's edge does not leave the app at once, and the idle timer off.
-- **Leaving the app.** `willResignActive` calls `appSuspend()` in `main.js`, which makes the automatic save, as on Android.
-- **Memory.** iOS ends a web view's process when memory is short. The app loads the page again after 1.5 s, 3 s and 4.5 s for the first three times within a minute. After that it stops, says so on screen, and loads again at a tap, so it never turns into an endless black flicker.
-- **Saves** stay in the web view's own storage (`localStorage`), inside the app's data. They survive an app installed over the old one and go when the app is deleted. The bundle id is part of that: a sideloading tool that gives the app another one is installing another app.
+- **Leaving the app.** `willResignActive` calls `appSuspend()` in `main.js`, which makes the automatic save, as on Android. It also asks the page to mirror `localStorage` to `Documents/SaveBackup/localstorage.json`.
+- **Memory.** iOS ends a web view's process when memory is short. Process kills while the app is in the background are deferred until the app becomes active. Active-process kills reload after 1.5 s, 3 s and 4.5 s for the first three times within three minutes. After that the app stops, says so on screen, and reloads at a tap.
+- **Saves** are kept in the web view's own `localStorage` and mirrored to `Documents/SaveBackup/localstorage.json`. The mirror is restored before the page scripts run if WebKit starts with an empty store. The primary and previous copies are used; an empty snapshot is never written over a good copy. The mirror is visible in the Files app and included in device backups. Deleting the app removes it. The bundle id is part of the WebKit storage: a sideloading tool that gives the app another one is installing another app.
 
 ## Online game files (lite IPA)
 

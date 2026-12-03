@@ -45,6 +45,7 @@ final class Updates: @unchecked Sendable {
     private var state = State()
     private var cancelled = false
     private var task: URLSessionDownloadTask?
+    private var countedThisProcess = false
     private let base: URL
 
     private init() {
@@ -94,10 +95,11 @@ final class Updates: @unchecked Sendable {
         return state.currentID.map(filesDir)
     }
 
-    /// Called at every load of index.html. An update that never confirms twice running is taken out.
+    /// Count one boot attempt per app process, not every index.html load.
     func willServeIndex() {
         lock.lock(); defer { lock.unlock() }
-        guard state.pending else { return }
+        guard state.pending, !countedThisProcess else { return }
+        countedThisProcess = true
         if state.attempts >= 2 { rollbackLocked() } else { state.attempts += 1; saveLocked() }
     }
 
@@ -159,6 +161,7 @@ final class Updates: @unchecked Sendable {
         state.currentMeta = meta
         state.pending = true
         state.attempts = 0
+        countedThisProcess = false
         state.rejected.removeAll { $0 == id }
         saveLocked()
     }
