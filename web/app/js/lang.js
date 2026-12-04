@@ -11,12 +11,13 @@
 // it redrew, two chapter titles, its faces, the prologue's subtitles); a file is asked for there first, then under ja/, then where it always was. ORIG
 // names what the two share, the original game's way of setting its text; JA and ZH what is each one's own (words, faces).
 //
-// Portuguese is a fan translation of the English's kind, not the original's: the Brazilian Portuguese of HanabiWorks (hanabiworks.github.io/tsukihime; its
-// files from github.com/ThiagoKrz/TsukihimeRE-PTBR), made with the tool the English was made with (deepLuna). It is unfinished, so web/assets/pt/text.json (web-dev/tools/build_pt.py) has the Portuguese of
-// the scenes it has and the English line everywhere else: the story goes on in English where the Portuguese ends. It has nothing but lines: the
-// scripts, pictures, menus and the page's words are the English ones, its text is wrapped as the English is (reflow.js), and a save goes between the
-// two as it stands (scriptsOf). Its folder is fetched only by those who play it: on the site once it is the language, in the apps when it is first
-// chosen (update.js LANG_DIRS). A device in Portuguese starts in it (deviceLang), and the opening page's own words are in Portuguese too (SITE_PT).
+// Portuguese is a fan translation of the English's kind, not the original's: the Brazilian Portuguese of Fate Café and HanabiWorks
+// (fatecafe.com/visualnovels/tsukihime-remake, hanabiworks.github.io/tsukihime), made with the tool the English was made with (deepLuna). It plays the
+// English scripts, its text is wrapped as the English is (reflow.js), and a save goes between the two as it stands (scriptsOf). Since 2026-12-03 it is
+// the whole game (until then Ciel's route stopped at day 5 and went on in English), with its own menus, pictures and videos: web/assets/pt holds the
+// lines (web-dev/tools/build_pt.py), the system's words, the interface art, the story pictures and the movies (web-dev/tools/build_pt_art.py).
+// Its prologue is the Japanese movie with its own lines set over it (borrow, below; subs.js). Its folder is fetched only by those who play it: on the site once it is the language, in the apps when it is first chosen (update.js LANG_DIRS). A device in Portuguese starts in it (deviceLang),
+// and the opening page's own words are in Portuguese too (SITE_PT).
 //
 // Russian is Living FLCL's fan translation (web-dev/tools/build_ru.py, from their patch for the port's Windows app): of the English's kind too, but with
 // scripts of its own where its sentences are split otherwise than the English ones (ru/scripts: a save is carried between the two by its line, as
@@ -111,6 +112,18 @@ let own = new Map();
 export function setOwn(files, layer = "ja") { own = new Map(); addOwn(files, layer); }
 export function addOwn(files, layer) { for (const f of files || []) { const at = own.get(f); if (at) at.push(layer); else own.set(f, [layer]); } }
 export const has = (rel) => own.has(rel);
+// The files a language takes from another's folder (the table's `borrows`): a movie whose lines it sets over the picture itself (subs.js), so the two
+// go together: taken only where the language has those lines and no movie of its own (an app with an older Portuguese has neither).
+const borrowed = new Set();
+export function borrow(files) {
+  borrowed.clear();
+  for (const rel of Object.keys(files || {})) {
+    if (own.has(rel) || !own.has(rel.replace(/^movie\/(.+)\.mp4$/, "subs/$1.json"))) continue;
+    own.set(rel, [files[rel]]);
+    borrowed.add(rel);
+  }
+}
+export const isBorrowed = (rel) => borrowed.has(rel);
 // The addresses of a table each folder lays over the shared one, lowest first (system.json, images.json: vm.js init).
 export const overlays = (rel) => (own.get(rel) || []).map((layer) => packed.get(`${layer}/${rel}`) || `/assets/${layer}/${rel}`);
 // A file corrected after the site first served it. The game's own files are stored to be kept for 30 days and never
@@ -234,6 +247,7 @@ export const langReady = (async () => {
   }
   lists.forEach((list, k) => addOwn(list?.files, LAYERS[k]));
   if (APP) await Promise.all(LAYERS.map((layer) => loadPacks(layer)));   // (in the apps: the language's small files from its packs)
+  if (LAYERS.length && !OFFICIAL) borrow(rowOf(LANG)?.borrows);
   if (typeof document !== "undefined" && htmlLangOf(LANG) !== "en") document.documentElement.lang = htmlLangOf(LANG);   // (the table's `html`)
   if (ORIG && typeof document !== "undefined") {
     // html.ja: the original's way of setting text (style.css), in both; html.zh: Chinese's faces over it
@@ -241,8 +255,9 @@ export const langReady = (async () => {
     if (ZH) document.documentElement.classList.add("zh");
     localizeStyles();
   }
-  if (RU && typeof document !== "undefined") {
-    // Russian's own interface art where the style sheets name the shared one (its story face: style.css html[lang="ru"], fetched in main.js)
+  if ((RU || PT) && typeof document !== "undefined") {
+    // Russian's and Portuguese's own interface art where the style sheets name the shared one (Russian's story face: style.css html[lang="ru"], fetched
+    // in main.js)
     localizeStyles();
   }
 })();

@@ -1,12 +1,14 @@
-// subs.js - subtitles the port sets over a movie. The Chinese patch put its translation of the prologue's words into a copy of the movie of its own: the
-// original's frames with a line burned in at the bottom, and in three scenes its lines beside the movie's own written words. The port keeps the
-// original's movie (Japanese's, ja/movie/prologue.mp4) and sets the same lines at the same frames over it, as text (zh/subs/prologue.json, from
-// web-dev/data/zh_prologue_subs.json: read from the patch's movie frame by frame against the original's). The words and the frames are the patch's;
-// the look is near its own (style.css #movie-subs), not measured to it.
+// subs.js - subtitles the port sets over a movie. The Portuguese translators put their translation of the prologue's words into a copy of the movie of
+// their own: the original's frames, smaller, with a line burned in at the bottom. The port plays the original's movie (Japanese's, ja/movie/prologue.mp4,
+// borrowed: lang.js) and sets the same lines at the same frames over it, as text (pt/subs/prologue.json, from web-dev/data/pt_prologue_subs.json: read
+// from their movie frame by frame against the original's). The words and the frames are theirs, and the look (white on a black box: style.css
+// #movie-subs.box) is near theirs; a line always stands at the bottom, where one of theirs was higher.
+// Made for the Chinese patch (2026-11-14), whose lines had a black edge and no box, and in three scenes stood beside the movie's own written words
+// (`inPicture`); its version 3.0 has its own movie, and nothing uses those now.
 import { asset, has } from "./lang.js";
 
 const loaded = new Map();
-// The subtitles of a movie in the language in use, or null (most movies, every language but Chinese).
+// The subtitles of a movie in the language in use, or null (most movies, every language but Portuguese).
 export function subsFor(name) {
   const rel = `subs/${name}.json`;
   if (!has(rel)) return Promise.resolve(null);
@@ -45,8 +47,12 @@ export function showSubs(v, data, box) {
   box.style.setProperty("--sub-top", `${st.top ?? 932}px`);
   box.style.setProperty("--sub-stroke", `${st.stroke ?? 3}px`);
   box.style.setProperty("--sub-weight", String(st.weight || 700));
+  box.style.setProperty("--sub-row", `${st.row || 57}px`);
+  box.style.setProperty("--sub-bottom", `${st.bottom ?? 108}px`);
+  box.classList.toggle("box", st.look === "box");
   const line = document.createElement("div");
   line.className = "sub";
+  const words = line.appendChild(document.createElement("span"));
   const pics = (data.inPicture || []).map((p) => {
     const e = document.createElement("div");
     e.className = "pic";
@@ -60,7 +66,7 @@ export function showSubs(v, data, box) {
   const show = (t) => {
     const f = Math.floor(t * fps + 1e-3);
     const s = lineAt(data.subs, f);
-    if (s !== shown) { shown = s; line.textContent = s ? s.text : ""; line.style.display = s ? "" : "none"; }
+    if (s !== shown) { shown = s; words.textContent = s ? s.text : ""; line.style.display = s ? "" : "none"; }
     let any = !!s;
     (data.inPicture || []).forEach((p, k) => {
       const a = pictureLevel(p, f);

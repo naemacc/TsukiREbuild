@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
-"""build_pt.py <repo root> [PT-BR checkout] [--to FOLDER] [--check-english]: the Brazilian Portuguese fan translation -> a translations folder
+"""build_pt.py <repo root> [pack] [--to FOLDER] [--check-english]: the Brazilian Portuguese fan translation -> a translations folder
 -> web/assets/pt.
 
-The translation is HanabiWorks' (hanabiworks.github.io/tsukihime: credited in ABOUT, welcome.js, and web/README.md).
-Source: github.com/ThiagoKrz/TsukihimeRE-PTBR, the translation's working repository, cloned beside the repo root as ../ptbr-source
-(`git clone --depth 1 https://github.com/ThiagoKrz/TsukihimeRE-PTBR.git ptbr-source`). It is a deepLuna project, the tool
+The translation is Fate Café's and HanabiWorks' (fatecafe.com/visualnovels/tsukihime-remake, hanabiworks.github.io/tsukihime: credited in ABOUT,
+welcome.js, and web/README.md). Source: the pack they sent on 2026-12-03, unpacked beside the repo root as ../ptbr-pack (until then, the
+translation's working repository, github.com/ThiagoKrz/TsukihimeRE-PTBR, which has the same layout). It is a deepLuna project, the tool
 Tsukihimates made their English patch with, so its lines are laid out by the same rules as the port's English (text.json is
 the Tsukihimates patch's script_text.mrg as it is).
 
-The translation is incomplete. Every scene it has is shown in Portuguese; every other scene is the port's English
-(Tsukihimates) line for line, so the story goes on in English where the Portuguese ends (in the checkout of 2026-11-17: the
-prologue scenes, all of Arcueid's route, Ciel's days 1-5 and Ciel-sensei's corner 1-14).
+Every scene it has is shown in Portuguese (in the pack of 2026-12-03 that is the whole game: 515 scenes with text); any scene it has not would be the
+port's English (Tsukihimates) line for line. Its menus, words, pictures and movies are web-dev/tools/build_pt_art.py's, run after this (which also
+lists them all in pt/index.json).
 
   pt/text.json    43,960 lines, numbered as the port numbers them: Portuguese where translated, English elsewhere
-  pt/index.json   the list, which app/js/lang.js reads
+  pt/index.json   the list, which app/js/lang.js reads (the lines alone: build_pt_art.py writes it again with the rest)
 
 It is the translator tool's importer for a deepLuna project (web-dev/TRANSLATOR-TOOL-PLAN.md, Stage 1): it writes the translation as a translations
 folder (--to, default ../translations/pt beside the repo root: the translation is the translators' text, built on the game's, so it is kept out of
@@ -21,7 +21,7 @@ the repository), one file a scene in build_layer.py's form, each line as the por
 "deepluna"), status final where the translation has it and empty where the English is shown, and "from" the Japanese line it renders (its hash in
 ja/text.json). Then web-dev/tools/build_layer.py checks that folder and builds pt/ from it, as it does any translation's.
 
-What is read from the checkout:
+What is read from the pack:
   deepluna_db.json   scene_map: each scene's lines in order, with the line number in script_text.mrg (= the port's number),
                      page, and glue / choice flags; its Japanese is checked against ja/text.json at the same numbers
   scripts/TL/        the translated scenes, one file per scene, deepLuna's legacy format: <PageN> markers, one line per
@@ -30,7 +30,7 @@ What is read from the checkout:
 What is not used:
   scripts/traduzindo/   work in progress (Ciel's day 6): most of it is still Japanese, and their own build leaves it out
   files named after no scene with text (02_00_ARC02_3_2.txt: an empty scene)
-  ui/                   Switch textures (bntx) of the menus: the port's menus stay English
+  ui/, cg/, movie/, romfs/   build_pt_art.py's
 (A file named after a scene plus "pt", 01_00_ARC01_1_2pt.txt, is a revision of that scene, which their build never reads:
 it is tried as another copy of the scene, below.)
   luna/, luna_cli.py    not run: the rules they apply are written out below (deepLuna's RubyUtils and
@@ -314,6 +314,21 @@ def page_groups(cmds):
     return [list(g) for _, g in itertools.groupby(cmds, key=lambda c: c["page_number"])]
 
 
+# {line: text with its rows broken to fit the balloon}, two lines a page (see the use)
+BALLOON_ROWS = {
+    43317: "Boas-vindas ao popular cantinho onde torcemos^",
+    43318: "pelo Tohno-kun enquanto ele se esforça,^mesmo em meio a tantos problemas.",
+    43321: "Tsukihime já entrou na segunda metade.",
+    43322: " Não,^devo dizer que é aqui que Tsukihime^realmente começa!",
+    43512: "A experiência de combate dela é^esmagadoramente maior.",
+    43513: " Aqui, precisa usar^uma ideia fora da caixa―――",
+    43716: "Este também é um final de morte instantânea^numa escolha entre duas opções,",
+    43717: " bastando^refazer a decisão imediatamente anterior.",
+    43885: "O quadro de perguntas e respostas feito^para ajudar",
+    43886: " o Tohno-kun sempre que ele saía^de cena antes da hora,",
+    43946: "Serve sim, estala até os ossos.^",
+    43947: "O poder curativo de um gato arranca qualquer^tragédia pela raiz.",
+}
 MARKS_ONLY = re.compile(r"^[^\w]*$")
 
 
@@ -453,10 +468,14 @@ def write_translations(folder, scene_names, scenes, tl, out, port_ja):
                   f, ensure_ascii=False, indent=1)
         f.write("\n")
     hash_of = layer().line_hash
+    filed = set()      # (a line two scenes show, 14256, is filed with the first of them: build_layer.py takes a line once)
     for scene in scene_names:
         rows = []
         for c in scenes[scene]:
             o = c["offset"]
+            if o in filed:
+                continue
+            filed.add(o)
             done = bool(tl.get(o))
             row = {"id": o, "text": out[o] if done else "", "status": "final" if done else "empty"}
             if port_ja is not None and o < len(port_ja):
@@ -477,7 +496,7 @@ def main(argv):
     argv = [argv[0]] + rest
     args = [a for a in argv[1:] if not a.startswith("--")]
     root = os.path.abspath(args[0] if args else ".")
-    src = args[1] if len(args) > 1 else os.path.join(root, "..", "ptbr-source")
+    src = args[1] if len(args) > 1 else os.path.join(root, "..", "ptbr-pack")
     if "--check-english" in argv:
         check_english(root, src)
         return
@@ -513,6 +532,19 @@ def main(argv):
         lay_out(scene, scenes[scene], tl, jp, lambda o: english[o], shown)
     for o, t in shown.items():
         out[o] = t
+    # A word longer than a row is cut at the row's end, and a run of the berserk and electric marks ([ber00], [zap00]) has no space in it: the cut can
+    # fall inside a mark, which would then be shown as letters. Such a mark is put back whole (the English has these lines on one row).
+    for o in shown:
+        out[o] = re.sub(r"\[[^\]\n]*\n[^\]\n]*\]", lambda m: m.group().replace("\n", ""), out[o])
+    # Six balloon pages whose rows, broken for the Switch's letters, do not fit the balloon in the port's: the port breaks a row once more and the
+    # fourth falls off the picture (the page-fit check, 2026-12-03). Only the row breaks are moved; the words are theirs.
+    for o, t in BALLOON_ROWS.items():
+        if o in shown:
+            out[o] = t
+    words = lambda lines: re.sub(r"[\s^]+", " ", " ".join(lines)).strip()
+    for pair in (sorted(BALLOON_ROWS)[i:i + 2] for i in range(0, len(BALLOON_ROWS), 2)):
+        if all(o in shown for o in pair) and words(out[o] for o in pair) != words(shown[o] for o in pair):
+            sys.exit(f"build_pt: lines {pair} are no longer the words BALLOON_ROWS was made for")
     # A choice's row is the game's number mark ("1.") and then the line: every English choice starts with the space between
     # the two, and nearly every Portuguese one has none ("1.Não tenho ..."), so it is given the English's.
     for cmds in scenes.values():

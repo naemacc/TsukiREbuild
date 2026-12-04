@@ -15,9 +15,10 @@
 // Languages. The apps are built in English. Japanese, Chinese and Portuguese have folders of their own under the game's files (ja/, zh/, pt/: lang.js),
 // which an app downloads when the player first chooses the language on PLAY (home.js asks first, with the size): the site lists each folder apart
 // (update/app.json "langs"), and Chinese, laid over Japanese, needs both (LANG_DIRS). They come as an update does, into the update the app runs,
-// and stay: every later update keeps them, brought up to date with the rest. The app is told nothing of languages: a folder is held when the
-// update in use has its index.json (heldDirs).
-import { foldersOf, langDirsOf, namesOf } from "./languages.js";
+// and stay: every later update keeps them, brought up to date with the rest. A language may also take a file from another's folder (Portuguese the
+// Japanese prologue: the table's `borrows`): that one file comes with it, from the other folder's list. The app is told
+// nothing of languages: a folder is held when the update in use has its index.json (heldDirs).
+import { borrowsOf, foldersOf, langDirsOf, namesOf } from "./languages.js";
 export const SITE = "arcueid.date";
 export const MANIFEST = "update/app.json";
 export const FORMAT = 1;
@@ -60,6 +61,11 @@ const FOLDERS = foldersOf();
 const inFolder = (p) => FOLDERS.some((d) => p.startsWith(`assets/${d}/`));
 // The folders the update in use (info().update.current) holds, and whether it holds all that a language needs.
 export const heldDirs = (cur) => FOLDERS.filter((d) => !!cur?.files?.[`assets/${d}/index.json`]);
+// The files languages take from another language's folder (the table's `borrows`), as paths in the site's list of that folder: those of the folders `dirs`,
+// but for what is in one of them anyway. Each comes with the language that takes it, out of the other folder's list, and does not make that one held.
+const BORROWS = borrowsOf();
+const lentTo = (dirs) => [...new Set(dirs.flatMap((d) => BORROWS[d] || []))].filter((p) => !dirs.includes(p.split("/")[0]));
+const foldersIn = (paths) => [...new Set(paths.map((p) => p.split("/")[0]))];
 export const hasLang = (cur, lang) => (LANG_DIRS[lang] || []).every((d) => heldDirs(cur).includes(d));
 
 // The list of the game's files, "md5 size path" a line: path -> [size, md5].
@@ -97,7 +103,10 @@ export function assetFiles(mine, theirs) {
 // change to any list is another update.
 const fnv = (text) => { let h = 0x811c9dc5; for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193) >>> 0; return h.toString(16).padStart(8, "0"); };
 export const idOf = (version, assets, langs = []) => `${version}-${langs.length ? fnv([assets, ...langs].join("|")) : assets.slice(0, 8)}`;
-export const updateId = (remote, dirs = []) => idOf(remote.version, remote.assets.md5, dirs.map((d) => `${d}:${remote.langs[d].md5}`));
+// (a folder borrowed from is another part of the name: an update without the borrowed file and one with it are two)
+const langTags = (remote, dirs) => [...dirs.map((d) => `${d}:${remote.langs[d].md5}`),
+  ...foldersIn(lentTo(dirs)).filter((d) => remote.langs?.[d]).map((d) => `${d}>${remote.langs[d].md5}`)];
+export const updateId = (remote, dirs = []) => idOf(remote.version, remote.assets.md5, langTags(remote, dirs));
 
 // Is there an update, and what is it? One of:
 //   { state: "offline" }             the site could not be asked (no connection, or it has no description)
@@ -126,13 +135,16 @@ export async function checkUpdate(host, { local = localText, storage = globalThi
     remote = readManifest(m);
   } catch { return { state: "offline", ...now }; }
   if (remote.shell > (Number(info.shell) || 0)) return { state: "shell", ...now };
-  const held = heldDirs(cur), dirs = FOLDERS.filter((d) => held.includes(d) || (LANG_DIRS[lang] || []).includes(d)), adding = dirs.length > held.length;
+  const held = heldDirs(cur), dirs = FOLDERS.filter((d) => held.includes(d) || (LANG_DIRS[lang] || []).includes(d));
+  const lent = lentTo(dirs).filter((p) => remote.langs?.[p.split("/")[0]]);
+  // (a file borrowed by a language held, which an update worked out by a page from before it left out, is asked for as a language is)
+  const adding = dirs.length > held.length || lent.some((p) => !cur?.files?.[`assets/${p}`]);
   // Only what was published after this app's own files is an update: an app built from newer work than the site has is left alone.
   const newer = remote.time > now.time;
   if (!newer && !adding) return { state: "current", ...now };
   if (dirs.some((d) => !remote.langs?.[d])) return { state: "offline", ...now };   // (a site that does not list the languages)
   const version = newer ? remote.version : now.version, assets = newer ? remote.assets.md5 : cur?.assets || bundled.assets.md5;
-  const id = idOf(version, assets, dirs.map((d) => `${d}:${remote.langs[d].md5}`)), seen = `${cur?.id || `built-${bundled.version}-${bundled.assets.md5.slice(0, 8)}`}|${id}`;
+  const id = idOf(version, assets, langTags(remote, dirs)), seen = `${cur?.id || `built-${bundled.version}-${bundled.assets.md5.slice(0, 8)}`}|${id}`;
   try { if (!force && !adding && storage?.getItem(SEEN) === seen) return { state: "current", ...now }; } catch { /* compared again */ }
 
   let files = [];
@@ -158,6 +170,11 @@ export async function checkUpdate(host, { local = localText, storage = globalThi
       for (const [p, [size, md5]] of parseList(await host.call("fetchText", { path: stamped(l.path, l.md5), hash: l.md5 }))) {
         if (p.startsWith(`${d}/`)) files.push({ path: `assets/${p}`, size, hash: md5, from: stamped(`assets/${p}`, md5) });
       }
+    }
+    // ... and what they take from another language's folder, out of that folder's list
+    for (const d of foldersIn(lent)) {
+      const l = remote.langs[d], list = parseList(await host.call("fetchText", { path: stamped(l.path, l.md5), hash: l.md5 }));
+      for (const p of lent) if (list.has(p) && p.startsWith(`${d}/`)) files.push({ path: `assets/${p}`, size: list.get(p)[0], hash: list.get(p)[1], from: stamped(`assets/${p}`, list.get(p)[1]) });
     }
   } catch { return { state: "offline", ...now }; }
   const have = cur?.files || {};

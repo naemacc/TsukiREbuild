@@ -25,6 +25,9 @@
 //   device    a device in this language starts in it (lang.js deviceLang)
 //   download  the apps are built without its folders and download them when it is first chosen (update.js langPlan)
 //   packs     its folders come to the apps in packs, and the site keeps their media 30 days (pictures, movies and faces of its own)
+//   borrows   files it takes from another language's folder, { file: folder }: Portuguese's prologue is the Japanese movie, with its lines set over it
+//             (pt/subs/prologue.json, subs.js). Taken once its own folder has that movie's lines (lang.js borrow); an app downloads that file with
+//             the language (update.js) and does not hold the other language by it; where the file is not, the English movie plays (main.js playMovie)
 //   gated     shown only where its folder is: a language not yet released, played from a copy of the port that has its files. No device starts in
 //             it, and where its folder is not, the site plays English (lang.js langReady)
 //   coming    listed on LANGUAGE with no plate (on its way): not a language that can be chosen
@@ -38,9 +41,9 @@ export const LANGUAGE_TABLE = /* languages: */ [
     "start": "The game starts in 中文, the Chinese fan translation.", "layers": ["ja", "zh"], "scripts": "zh", "html": "zh-Hans", "original": true,
     "device": true, "download": true, "packs": true },
   { "code": "pt", "plate": "PORTUGUÊS", "name": "Portuguese",
-    "row": "HanabiWorks' Brazilian Portuguese fan translation, finished up to Ciel's day 5: the rest is in English.",
-    "start": "The game starts in PORTUGUÊS, HanabiWorks' Brazilian Portuguese fan translation.", "layers": ["pt"], "scripts": "en", "html": "pt-BR",
-    "device": true, "download": true },
+    "row": "The Brazilian Portuguese fan translation by Fate Café and HanabiWorks, with its own menus, pictures and videos.",
+    "start": "The game starts in PORTUGUÊS, the Brazilian Portuguese fan translation by Fate Café and HanabiWorks.", "layers": ["pt"], "scripts": "en", "html": "pt-BR",
+    "device": true, "download": true, "packs": true, "borrows": { "movie/prologue.mp4": "ja" } },
   { "code": "ru", "plate": "РУССКИЙ", "name": "Russian",
     "row": "Living FLCL's Russian fan translation, finished for Arcueid's route and for Ciel's up to the day 14 branch: the rest is in English.",
     "start": "The game starts in РУССКИЙ, Living FLCL's Russian fan translation.", "layers": ["ru"], "scripts": "ru", "html": "ru",
@@ -66,6 +69,9 @@ export const langDirsOf = (table = LANGUAGE_TABLE) => Object.fromEntries(playabl
 const foldersWhere = (pick, table) => [...new Set(playable(table).filter(pick).flatMap((r) => r.layers))];
 export const foldersOf = (table = LANGUAGE_TABLE) => foldersWhere((r) => r.download, table);
 export const packedOf = (table = LANGUAGE_TABLE) => foldersWhere((r) => r.packs, table);
+// What each folder's language takes from another's: folder -> ["ja/movie/prologue.mp4"] (the language's own folder is its highest).
+export const borrowsOf = (table = LANGUAGE_TABLE) => Object.fromEntries(playable(table).filter((r) => r.borrows)
+  .map((r) => [r.layers.at(-1), Object.entries(r.borrows).map(([rel, folder]) => `${folder}/${rel}`)]));
 export const namesOf = (table = LANGUAGE_TABLE) => Object.fromEntries(playable(table).map((r) => [r.code, r.name]));
 // LANGUAGE: a plate a language (the plate sheet is drawn in this order), a row a language and a coming one, PLAY's lines.
 export const platesOf = (table = LANGUAGE_TABLE) => playable(table).map((r) => ({ lang: r.code, plate: r.plate }));

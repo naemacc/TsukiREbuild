@@ -126,7 +126,7 @@ test("an app plays the language kept once its files were in, never one an addres
   // and the list the updates compare leaves them out too: app_manifest.py reads the page's own table of languages (languages.js)
   const py = JSON.parse(execFileSync("python3", ["-I", "-c", "import json, sys; sys.path.insert(0, 'web-dev/tools'); import app_manifest as a; print(json.dumps([a.LANG_DIRS, a.PACKED, a.WITHOUT]))"],
     { cwd: new URL("../../", import.meta.url).pathname, encoding: "utf8" }));
-  assert.deepEqual(py, [["ja", "zh", "pt", "ru"], ["ja", "zh", "ru"], ["ja", "zh", "pt", "ru", "voice", "se"]]);
+  assert.deepEqual(py, [["ja", "zh", "pt", "ru"], ["ja", "zh", "pt", "ru"], ["ja", "zh", "pt", "ru", "voice", "se"]]);
   for (const folder of py[2]) assert.ok(pack.extraResources[1].filter.includes(`!${folder}/**`), `the desktop app is built without ${folder}/`);
 });
 
@@ -439,6 +439,53 @@ test("a language is downloaded when it is first chosen, as an update over the ve
   assert.deepEqual(over.files.find((f) => f.path === "js/main.js"), { path: "js/main.js", size: 6, hash: sha("main 2"), from: `v/${V.b}/js/main.js?h=${sha("main 2").slice(0, 12)}` });
   assert.equal(over.bytes, size(JA1));
   assert.deepEqual([over.meta.version, over.meta.time, over.meta.assets], [V.b, 2000, first.meta.assets]);
+});
+
+test("a language that takes a file from another's folder brings that file alone: Portuguese the Japanese prologue", async () => {
+  const JAP = { ...JA1, "movie/prologue.mp4": "the japanese prologue" }, PT1 = { "index.json": '{"files":["subs/prologue.json"]}', "subs/prologue.json": "{}" };
+  const lent = "assets/ja/movie/prologue.mp4", built = describe(V.a, 1000, APP1, ASSETS1), site = describe(V.a, 2000, APP1, ASSETS1, 1, { ja: JAP, zh: ZH1, pt: PT1 });
+  let w = world({ site });
+  const pt = await langPlan(w.host, "pt", w);
+  assert.deepEqual(pt.files.map((f) => f.path).sort(), [lent, ...inside("pt", PT1)].sort());
+  assert.deepEqual(pt.files.find((f) => f.path === lent), { path: lent, size: 21, hash: md5("the japanese prologue"), from: `assets/ja/movie/prologue.mp4?h=${md5("the japanese prologue").slice(0, 12)}` });
+  assert.equal(pt.bytes, size(PT1) + 21, "its size is in the question");
+  assert.equal(pt.newer, false);
+  assert.equal(pt.id, idOf(V.a, built.m.assets.md5, [`pt:${site.m.langs.pt.md5}`, `ja>${site.m.langs.ja.md5}`]));
+  assert.deepEqual(heldDirs(pt.meta), ["pt"], "Japanese is not held by it");
+  assert.deepEqual([hasLang(pt.meta, "pt"), hasLang(pt.meta, "ja")], [true, false]);
+  w = world({ site, current: pt.meta });
+  assert.equal((await checkUpdate(w.host, w)).state, "current");
+  // then Japanese itself: the rest of it, the prologue once
+  const ja = await langPlan(w.host, "ja", w);
+  assert.deepEqual(ja.files.map((f) => f.path).sort(), [...inside("ja", JAP), ...inside("pt", PT1)].sort());
+  assert.equal(new Set(ja.files.map((f) => f.path)).size, ja.files.length);
+  assert.equal(ja.bytes, size(JA1), "the prologue is there already");
+  w = world({ site, current: ja.meta });
+  assert.equal((await checkUpdate(w.host, w)).state, "current", "and nothing more is offered, at any start");
+  // Chinese first, laid over Japanese: Portuguese then has nothing to borrow
+  w = world({ site });
+  const zh = await langPlan(w.host, "zh", w);
+  w = world({ site, current: zh.meta });
+  assert.equal((await langPlan(w.host, "pt", w)).bytes, size(PT1));
+  // an update worked out by a page from before this (its own folder's files, no prologue): offered at the next start by itself, under another name
+  const old = { ...pt.meta, id: idOf(V.a, built.m.assets.md5, [`pt:${site.m.langs.pt.md5}`]), files: Object.fromEntries(Object.entries(pt.meta.files).filter(([p]) => p !== lent)) };
+  w = world({ site, current: old });
+  const more = await checkUpdate(w.host, w);
+  assert.equal(more.state, "update");
+  assert.deepEqual([more.bytes, more.count, more.newer], [21, 1, false]);
+  assert.notEqual(more.id, old.id, "the apps take no update of the name in use");
+  assert.deepEqual(more.files.map((f) => f.path).sort(), pt.files.map((f) => f.path).sort());
+  w = world({ site, current: more.meta });
+  assert.equal((await checkUpdate(w.host, w)).state, "current");
+  // a site whose Japanese has no such file, or lists no Japanese: Portuguese comes without it
+  for (const langs of [{ ja: JA1, pt: PT1 }, { pt: PT1 }]) {
+    const bare = describe(V.a, 2000, APP1, ASSETS1, 1, langs);
+    w = world({ site: bare });
+    const plan = await langPlan(w.host, "pt", w);
+    assert.deepEqual(plan.files.map((f) => f.path).sort(), inside("pt", PT1));
+    w = world({ site: bare, current: plan.meta });
+    assert.equal((await checkUpdate(w.host, w)).state, "current");
+  }
 });
 
 test("a language chosen while the site has a newer version comes with it; every later update keeps the languages held, brought up to date", async () => {

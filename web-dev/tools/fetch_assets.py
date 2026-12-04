@@ -30,7 +30,7 @@ MEDIA = ("img/", "ui/", "bgm/", "movie/", "pack/", "sys/", "fonts/")   # (and th
 
 
 def is_media(path):
-    return path.removeprefix("ja/").removeprefix("zh/").removeprefix("ru/").startswith(MEDIA)
+    return path.removeprefix("ja/").removeprefix("zh/").removeprefix("pt/").removeprefix("ru/").startswith(MEDIA)
 
 
 def manifest(path=MANIFEST):

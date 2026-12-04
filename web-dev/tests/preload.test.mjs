@@ -222,7 +222,7 @@ test("the game uses it: movies play in the element made ready, the script runner
     "begun before the first page, so it reads while the page is up");
   assert.equal(main.match(/= movieElement\(name\);/g).length, 2, "story movies and the title's");
   assert.match(main, /old\.replaceWith\(made\);/);
-  assert.doesNotMatch(main, /v\.src = /, "no movie set on the element behind the loader's back");
+  assert.deepEqual(main.match(/v\.src = [^;]*;[^;]*;/g), ["v.src = url; start();"], "no movie set on the element behind the loader's back, but for the English one in place of a borrowed one that could not be read");
   assert.match(vm, /if \(this\.ahead\) \{ this\.ahead\(this\.script, pc\); return; \}/);
   assert.match(audio, /return this\.decoder\(\)\.decodeAudioData\(data\);/);
   assert.equal(VM.prototype.movieFor.call({ movies: tables.movies, script: { name: "04_00_ARC04_4_1" } }, "5"), "op1_arc");
