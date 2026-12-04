@@ -24,12 +24,13 @@ export function tr(text, lang = UILANG) {
 }
 
 // A block as welcome.js draws it (blockEl), its words looked up: a paragraph, ["h", text], ["note", text], ["rows", [[name, what, font?]]],
-// ["facts", [[figure, what]]]. A row's name is looked up too (most are paths or commands, which have no entry and stay as they are).
+// ["facts", [[figure, what]]], and home.js's ["linked", text, address] (its link's [[ ]] are in each language's entry). A row's name is looked up too (most are paths or commands, which have no entry and stay as they are).
 export function trBlock(b, lang = UILANG) {
   if (lang === "en") return b;
   if (typeof b === "string") return b === "logo" ? b : tr(b, lang);
   if (!Array.isArray(b)) return b;
   if (b[0] === "h" || b[0] === "note") return [b[0], tr(b[1], lang)];
+  if (b[0] === "linked") return [b[0], tr(b[1], lang), b[2]];
   if (b[0] === "rows") return ["rows", b[1].map(([name, what, font]) => (font ? [name, tr(what, lang), font] : [tr(name, lang), tr(what, lang)]))];
   if (b[0] === "facts") return ["facts", b[1].map(([n, what]) => [n, tr(what, lang)])];
   return b;

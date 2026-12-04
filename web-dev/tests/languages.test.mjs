@@ -40,6 +40,7 @@ test("the lists the page shows and the apps use are the ones it had written out"
   assert.deepEqual(["en", "ja", "zh", "pt", "ru", undefined, "xx"].map((c) => L.scriptsOf(c)), ["en", "ja", "zh", "en", "ru", "en", "xx"]);
   assert.deepEqual(["en", "ja", "zh", "pt", "ru"].map((c) => T.htmlLangOf(c)), ["en", "ja", "zh-Hans", "pt-BR", "ru"]);
   assert.deepEqual(["en", "ja", "zh", "pt", "ru"].map((c) => T.isOriginal(c)), [false, true, true, false, false]);
+  assert.deepEqual(T.borrowsOf(), { pt: ["ja/movie/prologue.mp4"] }, "Portuguese's prologue is the Japanese movie, with its lines over it");
   assert.deepEqual(T.gatedOf(), [], "no language waits on its folder: the opening page asks for none");
 });
 
@@ -59,7 +60,7 @@ test("a new row reaches every list: plates, rows, PLAY's line, the apps' folders
   assert.equal(T.startLinesOf(t).xx, "The game starts in XISH.");
   assert.deepEqual(T.langDirsOf(t).xx, ["xx"]);
   assert.deepEqual(T.foldersOf(t), ["ja", "zh", "pt", "ru", "xx"]);
-  assert.deepEqual(T.packedOf(t), ["ja", "zh", "ru"], "a text-only language has no packs (Russian has pictures and movies of its own)");
+  assert.deepEqual(T.packedOf(t), ["ja", "zh", "pt", "ru"], "a text-only language has no packs (Portuguese and Russian have pictures and movies of their own)");
   assert.equal(T.namesOf(t).xx, "Xish");
   assert.equal(T.downloadNoteOf(t), "日本語, 中文, PORTUGUÊS, РУССКИЙ and XISH are downloaded the first time they are chosen.");
   assert.deepEqual(T.layersOf("xx", false, t), ["xx"]);

@@ -16,7 +16,7 @@ import { welcomeDue, markWelcomed } from "./welcome.js";
 import { openHome, homeDue, showNoGl } from "./home.js";
 import { mediaLine, soundPlays } from "./formats.js";
 import { tr } from "./sitewords.js";
-import { LANG, ORIG, RU } from "./lang.js";
+import { LANG, ORIG, PT, RU, isBorrowed } from "./lang.js";
 import { HOST } from "./apphost.js";
 import { createPresence } from "./presence.js";
 import { savesReplaced } from "./savefile.js";
@@ -255,9 +255,11 @@ function playMovie(name, opts = {}) {
     const v = movieElement(name);
     v.style.display = "block";
     if (paintsMovies) paintMovie(v);
-    // Chinese: the lines the patch burned into its own copy of the prologue, set over the original's (subs.js)
-    let stopSubs = null, over = false;
-    subsFor(name).then((data) => { if (data && !over) stopSubs = showSubs(v, data, movieSubs()); });
+    // Portuguese: the translators' lines, set over the Japanese prologue (subs.js). Where that movie cannot be read (an app that has not got it yet), the
+    // English one plays in its place, without them: `instead` is its address until it has been turned to. (Only before anything
+    // has played: one that stops on its way ends, as any movie does.)
+    let stopSubs = null, over = false, tries = 0, instead = isBorrowed(`movie/${name}.mp4`) ? `/assets/movie/${name}.mp4` : null;
+    subsFor(name).then((data) => { if (data && !over && !tries) stopSubs = showSubs(v, data, movieSubs()); });
     v.loop = false;
     v.titleLoop = false;
     v.volume = audio.vol.bgmMute ? 0 : Math.max(0, Math.min(1, audio.vol.bgm));   // movies play at the music volume
@@ -307,7 +309,13 @@ function playMovie(name, opts = {}) {
       prologueMusic();
     };
     movieCanPass = look ? () => !rule || opts.seen || !!((vm.getVar("G005") >> rule[0]) & 1) : null;
-    v.onended = v.onerror = () => { ended = true; if (!look) finish(); };
+    const gone = () => {
+      if (instead && !v.currentTime) { const url = instead; instead = null; tries++; stopSubs?.(); stopSubs = null; v.src = url; start(); return; }
+      ended = true;
+      if (!look) finish();
+    };
+    v.onended = () => { ended = true; if (!look) finish(); };
+    v.onerror = () => { if (!tries || v.error) gone(); };   // (an error said of the movie already given up on is not the English one's)
     if (look) {
       const step = (now) => {
         if (!moviesDone && !passing) return;
@@ -327,9 +335,11 @@ function playMovie(name, opts = {}) {
       requestAnimationFrame(step);
     }
     // Before the first click a browser refuses to start a movie with sound: it then plays muted rather than not at all.
-    v.play().catch((e) => {
-      if (e && e.name === "NotAllowedError" && !v.muted) { v.muted = true; v.play().catch(() => { ended = true; if (!look) finish(); }); } else { ended = true; if (!look) finish(); }
-    });
+    function start() {
+      const t = tries, failed = () => { if (t === tries && !over) gone(); };
+      v.play().catch((e) => { if (e && e.name === "NotAllowedError" && !v.muted) { v.muted = true; v.play().catch(failed); } else failed(); });
+    }
+    start();
   });
 }
 
@@ -1306,8 +1316,8 @@ async function soundNotice() {
   ui.buildPanel();
   // the System page's words at one size (confart.js), ready before the config is first opened: the translation's art only (the original's pictures keep
   // their words as they were drawn)
-  // (nor Russian's: its translators drew the config's pictures again, words and all)
-  if (!ORIG && !RU) relettered().then((art) => { ui.confArt = art; });
+  // (nor Russian's and Portuguese's: their translators drew the config's pictures again, words and all)
+  if (!ORIG && !RU && !PT) relettered().then((art) => { ui.confArt = art; });
   await ui.panel.ready;
   const q = new URLSearchParams(location.search);
   const firstVisit = welcomeDue(q);   // (marked as made once the first screens have loaded, below)

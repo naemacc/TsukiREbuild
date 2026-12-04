@@ -44,7 +44,7 @@ def boot_parts(rom, manifest):
     m = manifest.setdefault("PARTS", {})
     for i, name, off, stored, _ in packs.entries(rom, "parts"):
         blob = rom.read("parts.mrg", off, stored)
-        if blob[:4] not in (b"NXGX", b"NXCX"):
+        if blob[:4] not in (b"NXGX", b"NXCX", b"BNTX"):     # (BNTX: kept uncompressed, as the Portuguese pack has them)
             continue
         _, raw, _, _ = packs.unwrap(blob)
         for t in tex.textures(raw):
@@ -69,7 +69,7 @@ def main(root, wanted=(), out=None, manifest=None):
         if pack in done or pack in SKIP or (wanted and pack not in wanted):
             continue
         blob = rom.read("allui.mrg", off, stored)
-        if blob[:4] not in (b"NXGX", b"NXCX"):
+        if blob[:4] not in (b"NXGX", b"NXCX", b"BNTX"):     # (BNTX: kept uncompressed, as the Portuguese pack has them)
             continue
         done.add(pack)
         _, raw, _, _ = packs.unwrap(blob)

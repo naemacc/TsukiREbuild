@@ -53,9 +53,9 @@ LANGUAGES = language_table()
 # What the apps are built without: the folders of the languages they download when first chosen (the table's `download`: Japanese, Chinese,
 # Portuguese; the user, 2026-11-17, of Portuguese: "make sure only people who select that download it"), and the loose voices and sound effects.
 LANG_DIRS = _folders(LANGUAGES, "download")
-# The folders with pictures, movies and faces of their own (the table's `packs`: Japanese's and Chinese's): they come to the apps in packs
+# The folders with pictures, movies and faces of their own (the table's `packs`: Japanese's, Chinese's, Portuguese's and Russian's): they come to the apps in packs
 # (build_langpacks.py), and the deployment keeps their media 30 days (tools/cloudflare/deploy.py MEDIA, so the order here is its cache rule's).
-# Portuguese is two files of lines, which a pack would only copy.
+# A language of lines alone has none: a pack would only copy them.
 PACKED = _folders(LANGUAGES, "packs")
 WITHOUT = (*LANG_DIRS, "voice", "se")
 # A language folder's small files come to the apps in packs (web-dev/tools/build_langpacks.py, under <folder>/pack): the apps download one file at a

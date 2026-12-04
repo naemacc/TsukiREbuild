@@ -47,6 +47,39 @@ const RUSSIAN = {
   "Rainbow in the Night": "Ночная Радуга",
   "Daylight Blue": "Дневная Лазурь",
 };
+// Portuguese (Fate Café and HanabiWorks): the chapters' names as the translators give them (their README, 2026-12-03), written out as the English
+// names are.
+const PORTUGUESE = {
+  "Prologue": "Prólogo",
+  "Glass Moon": "Lua de Vidro",
+  "Morning of Homecoming I": "Manhã de Chegada I",
+  "Day that Wasn't": "Dia Inexistente",
+  "Inversion Impulse": "Impulso Inverso",
+  "Infernal River of Blood I": "Fogo e Sangue I",
+  "Infernal River of Blood II": "Fogo e Sangue II",
+  "Distant Sea of Frost": "Mares Distantes, Terras Gélidas",
+  "Vermillion Vestiges I": "Vestígios Carmesins I",
+  "Cerulean Stigma": "Estigma Azul",
+  "Eyes of Death Perception I": "Olhos de Percepção da Morte I",
+  "Reverse Hatching I": "Eclosão Reversa I",
+  "Eyes of Death Perception II": "Olhos de Percepção da Morte II",
+  "Reverse Hatching II": "Eclosão Reversa II",
+  "L'Arc-en-Ciel I": "L'Arc-en-Ciel I",
+  "Death.": "Morte.",
+  "L'Arc-en-Ciel II": "L'Arc-en-Ciel II",
+  "Scarlet Moon of Crimson I": "Lua Vermelho-Sangue I",
+  "Blacked Out Moon": "Lua Ofuscada",
+  "Epilogue.": "Epílogo.",
+  "Scarlet Moon of Crimson II": "Lua Vermelho-Sangue II",
+  "Night of Ill-Omen": "Noite Sinistra",
+  "Vermillion Vestiges II": "Vestígios Carmesins II",
+  "The Moon's Surface": "O Rosto da Lua",
+  "Mirage": "Miragem",
+  "Stone of Eternity": "Pedra da Eternidade",
+  "Moon Princess": "Princesa da Lua",
+  "Rainbow in the Night": "Arco-Íris da Noite",
+  "Daylight Blue": "Azul Diurno",
+};
 // system_phasetitle_ja: three columns of cells 568 x 80 from (24, 24), 584 across and 96 down apart.
 const MENU_SHEET = [
   ["Glass Moon", "Morning of Homecoming I", "Day that Wasn't", "Inversion Impulse", "Infernal River of Blood I", "Distant Sea of Frost", "Vermillion Vestiges I",
@@ -78,8 +111,10 @@ export function flowChapter(rect) {
   if (!rect) return null;
   return chapter(FLOW_SHEET[Math.round((rect[0] - 8) / 208)]?.[Math.round((rect[1] - 8) / 40)]);
 }
-// The chapter as the language names it: in Russian its Russian name, and whether Russian's sheets have its picture (`art`).
+// The chapter as the language names it: in Russian its Russian name, and whether Russian's sheets have its picture (`art`); in Portuguese its
+// Portuguese name (the sheets' pictures are not drawn, as the English's are not).
 export function localizedChapter(chapter, language = LANG) {
+  if (chapter && language === "pt") return { ...chapter, name: PORTUGUESE[chapter.name] ?? chapter.name };
   if (!chapter || language !== "ru") return chapter;
   return { ...chapter, name: RUSSIAN[chapter.name] ?? chapter.name, art: Object.hasOwn(RUSSIAN, chapter.name) };
 }

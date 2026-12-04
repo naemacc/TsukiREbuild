@@ -741,56 +741,81 @@
     "georgia": true,
     "forced": null
    },
-   "seconds": 10.5,
+   "seconds": 10.2,
    "pages": 15818,
    "errors": [],
    "rows": {
     "0": 2,
-    "1": 435,
-    "2": 2503,
-    "3": 3556,
-    "4": 3441,
-    "5": 2602,
-    "6": 1551,
-    "7": 909,
-    "8": 500,
-    "9": 211,
+    "1": 420,
+    "2": 2493,
+    "3": 3678,
+    "4": 3405,
+    "5": 2629,
+    "6": 1520,
+    "7": 903,
+    "8": 459,
+    "9": 194,
     "10": 89,
-    "11": 18,
-    "14": 1
+    "11": 23,
+    "12": 3
    },
-   "over12": [
-    {
-     "page": 7936,
-     "scene": "08_01_CIEL08_5",
-     "script": 279,
-     "k": 22,
-     "pc": 1893,
-     "ids": [
-      19381,
-      19382,
-      19383
-     ],
-     "translated": false,
-     "rows": 14,
-     "bottom": 1216
-    }
-   ],
+   "over12": [],
    "fullest": [
     {
-     "page": 7936,
-     "scene": "08_01_CIEL08_5",
-     "script": 279,
-     "k": 22,
-     "pc": 1893,
+     "page": 6871,
+     "scene": "07_01_CIEL07_9",
+     "script": 238,
+     "k": 23,
+     "pc": 1436,
      "ids": [
-      19381,
-      19382,
-      19383
+      16483,
+      16484,
+      16485,
+      16486,
+      16487,
+      16488,
+      16489
      ],
-     "translated": false,
-     "rows": 14,
-     "bottom": 1216
+     "translated": true,
+     "rows": 12,
+     "bottom": 1061
+    },
+    {
+     "page": 7283,
+     "scene": "08_00_ARC08_6B",
+     "script": 259,
+     "k": 43,
+     "pc": 3005,
+     "ids": [
+      20668,
+      20669,
+      20670,
+      20671,
+      20672,
+      20673,
+      20674,
+      20675
+     ],
+     "translated": true,
+     "rows": 12,
+     "bottom": 1061
+    },
+    {
+     "page": 14666,
+     "scene": "14_01_CIEL14_1B",
+     "script": 491,
+     "k": 51,
+     "pc": 3579,
+     "ids": [
+      37292,
+      37293,
+      37294,
+      37295,
+      37296
+     ],
+     "translated": true,
+     "rows": 12,
+     "bottom": 1061
     },
     {
      "page": 2933,
@@ -805,6 +830,24 @@
       7460,
       7461,
       7462
+     ],
+     "translated": true,
+     "rows": 11,
+     "bottom": 983.5
+    },
+    {
+     "page": 3835,
+     "scene": "05_00_ARC05_9",
+     "script": 136,
+     "k": 6,
+     "pc": 500,
+     "ids": [
+      10129,
+      10130,
+      10131,
+      10132,
+      10133,
+      10134
      ],
      "translated": true,
      "rows": 11,
@@ -902,69 +945,37 @@
      "translated": true,
      "rows": 11,
      "bottom": 983.5
-    },
-    {
-     "page": 5484,
-     "scene": "06_01_CIEL06_6",
-     "script": 195,
-     "k": 14,
-     "pc": 966,
-     "ids": [
-      13781,
-      13782,
-      13783,
-      13784,
-      13785
-     ],
-     "translated": false,
-     "rows": 11,
-     "bottom": 983.5
-    },
-    {
-     "page": 5485,
-     "scene": "06_01_CIEL06_6",
-     "script": 195,
-     "k": 15,
-     "pc": 1018,
-     "ids": [
-      13786,
-      13787,
-      13788,
-      13789,
-      13790
-     ],
-     "translated": false,
-     "rows": 11,
-     "bottom": 983.5
-    },
-    {
-     "page": 6046,
-     "scene": "07_00_ARC07_3_1_1",
-     "script": 212,
-     "k": 9,
-     "pc": 565,
-     "ids": [
-      17885,
-      17886,
-      17887,
-      17888,
-      17889
-     ],
-     "translated": true,
-     "rows": 11,
-     "bottom": 983.5
     }
    ],
-   "widest_choice": 1373.2,
-   "choices_wider_than_english": [],
+   "widest_choice": 1559.7,
+   "choices_wider_than_english": [
+    {
+     "page": 223,
+     "scene": "01_00_ARC01_1",
+     "script": 4,
+     "k": 42,
+     "pc": 2552,
+     "ids": [
+      1263,
+      1264,
+      1265,
+      42569,
+      42570,
+      42571
+     ],
+     "translated": true,
+     "id": 42571,
+     "width": 1559.7
+    }
+   ],
    "choices_over_text": [],
    "balloon_pages_out": 0,
    "balloon_pages": 649,
    "balloons_out": [],
    "widest_balloon_row": {
-    "page": 15480,
-    "width": 1460.9,
-    "right": 1841.9
+    "page": 15242,
+    "width": 1414.4,
+    "right": 1696.4
    },
    "balloon_pages_out_translated": 0
   }

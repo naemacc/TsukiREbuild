@@ -74,6 +74,8 @@ const LANGUAGE_TAB = { plate: "LANGUAGE", sections: [{ head: "Language", blocks:
 // same"). The plate is the panel's own, as the top row's, in the game's colour in place of the panel's blue (tint, tintPlate): Kagetsu Tohya's
 // gold (#f4cf7c) and Melty Blood Re·ACT's red (#ff2a46), from those sites' own styles. (What each line says of its site is what that site has: Kagetsu's downloads, flowchart, guide and music player; Melty's two
 // players, controller and on-screen pad. Nothing of either story: the user, 2026-12-01, "youre giving spoilers".)
+// The one address among the words (the user, 2026-12-03: "make this tsukihime into tsukihime(2001) and add a link", then "tsukihime was 2000"):
+// the original game, named with its year, is a link to a site where it is read (["linked", words, address]: the words between [[ and ]] are the link).
 export const EXTRA_PLATES = [
   { plate: "PLAY ONLINE", name: "Kagetsu Tohya", href: "https://kagetsu.pages.dev/", wider: 0, tint: { hue: 40, turn: 0.3, sat: 1, scale: 0.85, opaque: 1.6 } },
   { plate: "PLAY ONLINE", name: "Melty Blood Re·ACT", href: "https://meltyreact.pages.dev/", wider: 0, tint: { hue: 352, turn: 0.15, sat: 1.1, scale: 0.75, opaque: 1.6 } },
@@ -81,7 +83,7 @@ export const EXTRA_PLATES = [
 const EXTRAS_TAB = { plate: "EXTRAS", sections: [
   { head: "Kagetsu Tohya", cls: "hm-kagetsu", blocks: [
     "The original Tsukihime's fan disc, from 2001, played in the browser, and also available to download for Windows, macOS, Linux and Android.",
-    "A new story with Tsukihime's cast, best read after finishing Tsukihime.",
+    ["linked", "A new story with Tsukihime's cast, best read after finishing [[Tsukihime (2000)]].", "https://www.readtsukihi.me/"],
     "The site has the story's flowchart, a guide to the choices for each ending, and a music player.",
     ["extra", 0]] },
   { head: "Melty Blood Re·ACT", cls: "hm-melty", blocks: [
@@ -125,7 +127,7 @@ const SITE_TABS = [
       ["note", "Downloaded the app before 13 November 2026? Please download it again: those first versions cannot update themselves. They open straight on the game's title, not on a page of tabs like this one. On Android, install the new one over the old one; on Windows, extract it and play from the new folder. Your saves stay."],
       "The whole game as an app that needs no connection: every picture, voice, song and movie is inside it, and nothing is fetched while you play. Windows and Android have a download here; for macOS and Linux the same app is built from the source, below.",
       ["facts", [[DESKTOP.size, "Windows"], [APK.size, "Android"], ["0", "connections needed"]]],
-      "It is this site's game in a window of its own, opening on this page's ABOUT, SAVE DATA, LANGUAGE, EXTRAS and PLAY. It is in English; 日本語 and 中文 (about 100 MB) and PORTUGUÊS (3 MB) are downloaded inside it the first time they are chosen on LANGUAGE. Saves are kept in the app, apart from this site's, and stay when a newer version replaces it; SAVE DATA moves progress between the app and this site as a file. Leaving the app makes the automatic save, so you come back to where you were.",
+      "It is this site's game in a window of its own, opening on this page's ABOUT, SAVE DATA, LANGUAGE, EXTRAS and PLAY. It is in English; 日本語 and 中文 (about 100 MB) and PORTUGUÊS (about 200 MB) are downloaded inside it the first time they are chosen on LANGUAGE. Saves are kept in the app, apart from this site's, and stay when a newer version replaces it; SAVE DATA moves progress between the app and this site as a file. Leaving the app makes the automatic save, so you come back to where you were.",
       "The app keeps itself up to date: when it opens with a connection it looks here for a newer version, asks, and downloads only the files that changed, so a fix is not this download again.",
     ] },
     { head: "Windows", blocks: [
@@ -257,7 +259,7 @@ export function glAccel() {
 export const ABOUT = 0, PLAY = TABS.length - 1, SAVE = TABS.findIndex((t) => t.plate === "SAVE DATA"), LANGUAGE = TABS.findIndex((t) => t.plate === "LANGUAGE"), NONE = -1;
 // The language, chosen on LANGUAGE (lang.js): the panel's plates, the one in use lit as a chosen tab is. English is the
 // translation the port was made from; Japanese is the original game's own text, set as its engine sets it; Chinese is the Chinese fan translation of the
-// original game, set the same way; Portuguese is HanabiWorks' Brazilian Portuguese fan translation, finished up to Ciel's day 5, with the English where it has no scene.
+// original game, set the same way; Portuguese is Fate Café's and HanabiWorks' Brazilian Portuguese fan translation, with its own menus, pictures and movies.
 // Saves and progress are the same ones in all. In the apps 日本語, 中文 and PORTUGUÊS are downloaded when first chosen, and on the site a language's
 // files are asked for only once it is the one played (lang.js LAYERS): nothing of Portuguese's for anyone who has not chosen it.
 // The plates, the rows and PLAY's lines come from the language table (languages.js): a language is a row there.
@@ -270,6 +272,8 @@ export const EN_PLATES = [{ english: "tsukihimates", plate: "TSUKIHIMATES" }, { 
 export const EN_LINE = { head: "Which English translation?",
   note: "Tsukihimates (the fan translation) is recommended. Aniplex is the official translation." };
 const CARRY = "Saves and progress carry over between languages. L changes it.";
+// (the user, 2026-12-03: a translation's mistakes are its translators' to fix, not this site's)
+export const LANG_ISSUES = "For translation problems, contact that language's translation team.";
 // (in the apps: "日本語, 中文 and PORTUGUÊS are downloaded the first time they are chosen.", from the table's `download`)
 export const langLineFor = (app, table = LANGUAGE_TABLE) => {
   const note = app ? downloadNoteOf(table) : null;
@@ -723,7 +727,7 @@ export async function openHome(ui, { started = null } = {}) {
       }
       const rows = blockEl(trBlock(["rows", langLine.rows]));
       rows.classList.add("hm-rows", "hm-lang-rows");
-      parts.push(rows, el("p", "hm-lang-note", tr(langLine.note)));
+      parts.push(rows, el("p", "hm-lang-note", tr(langLine.note)), el("p", "hm-lang-note", tr(LANG_ISSUES)));
       langBox.replaceChildren(...parts);
     };
     // PLAY's and ABOUT's lines in red, only where they are so: the sound's (the decode is asked once, formats.js, and the line comes when it answers; never
@@ -739,6 +743,19 @@ export async function openHome(ui, { started = null } = {}) {
       langBox = el("div", "hm-lang");
       drawLang();
       return langBox;
+    };
+    // A link: a page in a tab of its own, or with a file name a download.
+    const linkEl = (cls, text, href, file) => {
+      const a = el("a", cls, text);
+      a.href = href;
+      a.rel = "noopener";
+      if (file) a.download = file; else a.target = "_blank";
+      a.addEventListener("click", (e) => {
+        e.stopPropagation(); ui.audio.start(); ui.sound(1);
+        // (in the app a web page opens in the system's browser, not in the game's window)
+        if (HOST && /^https:\/\//.test(a.href)) { e.preventDefault(); HOST.call("open", { url: a.href }).catch(() => {}); }
+      });
+      return a;
     };
     const block = (b) => {
       if (b[0] === "lang") return langBlock();
@@ -766,17 +783,12 @@ export async function openHome(ui, { started = null } = {}) {
         box.append(blockEl(trBlock(["rows", GPU_NOTICE.rows])));
         return box;
       }
-      if (b[0] === "link") {
-        const a = el("a", "hm-link", tr(b[1]));
-        a.href = b[2];
-        a.rel = "noopener";
-        if (b[3]) a.download = b[3]; else a.target = "_blank";
-        a.addEventListener("click", (e) => {
-          e.stopPropagation(); ui.audio.start(); ui.sound(1);
-          // (in the app a web page opens in the system's browser, not in the game's window)
-          if (HOST && /^https:\/\//.test(a.href)) { e.preventDefault(); HOST.call("open", { url: a.href }).catch(() => {}); }
-        });
-        return a;
+      if (b[0] === "link") return linkEl("hm-link", tr(b[1]), b[2], b[3]);
+      if (b[0] === "linked") {
+        // (a paragraph with a link among its words: what is between [[ and ]], wherever the page's language has it)
+        const text = trBlock(b)[1], m = /^(.*?)\[\[(.+?)\]\](.*)$/s.exec(text), p = el("p");
+        if (m) p.append(m[1], linkEl("hm-inline", m[2], b[2]), m[3]); else p.textContent = text;
+        return p;
       }
       const e = blockEl(trBlock(b));
       if (b[0] === "facts" && b[1].length === 3) e.classList.add("hm-three");   // (three figures stay in one row, even upright)

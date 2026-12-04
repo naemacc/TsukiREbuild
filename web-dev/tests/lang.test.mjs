@@ -93,7 +93,7 @@ test("Aniplex's English has a line for every number of the port's, in markup the
   assert.ok(parseMarkup(lines.find((l) => /[\uE041-\uE05A]/.test(l))).some((p) => p.i), "read as italics");
 });
 
-test("Portuguese: a fourth language, its lines only, a Portuguese device's own; a save goes between it and English as it stands", async () => {
+test("Portuguese: a fourth language, on the English scripts, a Portuguese device's own; a save goes between it and English as it stands", async () => {
   assert.equal(PT, false);
   assert.equal(langOf("?lang=pt", store()), "pt");
   assert.equal(storedLang(store({ "tsuki.lang": "pt" })), "pt");
@@ -123,17 +123,23 @@ test("Portuguese: a fourth language, its lines only, a Portuguese device's own; 
   assert.ok(H.LANG_NOW.pt);
 });
 
-test("Portuguese's lines: one for every number of the port's, the English wherever the translation has no scene, in markup the text box reads", { skip: !there("pt/index.json") }, () => {
-  assert.deepEqual(read("pt/index.json"), { files: ["text.json"] });
+test("Portuguese's files: a line for every number of the port's, the whole game, in markup the text box reads; its words, art, pictures and movies", { skip: !there("pt/index.json") }, () => {
+  const files = read("pt/index.json").files;
+  for (const f of ["text.json", "system.json", "gallery.json", "flowchart.json"]) assert.ok(files.includes(f), f);
+  const count = (dir) => files.filter((f) => f.startsWith(dir)).length;
+  assert.deepEqual([count("ui/"), count("img/"), count("movie/")], [47, 124, 30], "the interface art, story pictures and movies of its own (the pack of 2026-12-03, build_pt_art.py)");
+  for (const f of files) assert.ok(there(`pt/${f}`), f);
+  for (const f of files.filter((f) => /^(ui|img|movie)\//.test(f))) assert.ok(there(f), `${f}: laid over a file of the same name`);
   const pt = read("pt/text.json"), en = read("text.json");
   assert.equal(pt.length, en.length);
   const changed = pt.filter((l, i) => l !== en[i]).length;
-  assert.ok(changed > 20000 && changed < en.length * 0.6, `${changed} lines in Portuguese`);
+  assert.ok(changed > 42000, `${changed} lines in Portuguese`);
   for (const l of pt) assert.ok(!/%\{[^}]*\}|[\t\r]/.test(l), `a code or tab left: ${JSON.stringify(l.slice(0, 60))}`);
   const marks = new Set(pt.flatMap((l) => l.match(/@[a-z]|\[[a-z]+\d*\]/g) || []));
   for (const m of marks) assert.ok(["@g", "@t", "@k", "[ber00]", "[zap00]"].includes(m), `${m}: a mark parseMarkup does not read`);
   assert.ok(/[ãçõ]/.test(pt[1146] + pt[1147] + pt[1148]), "the first scene of the story is in Portuguese");
-  assert.equal(pt[35000], en[35000], "Ciel's day 13: past where the translation ends, English");
+  assert.notEqual(pt[35000], en[35000], "Ciel's day 13 too (the first pack stopped at her day 5)");
+  assert.ok(pt.every((l) => !/\[[^\]\n]*\n/.test(l)), "no [ber00] mark cut by a row break");
 });
 
 test("a file Japanese has of its own is asked for under ja/, every other where it always was", () => {
@@ -380,6 +386,32 @@ test("a script is read with Chinese's own rows in place of Japanese's", async ()
   } finally { globalThis.fetch = saved; lang.setOwn([]); }
 });
 
+test("a movie borrowed from another language's folder: only with the lines to set over it, and never over one of the language's own", async () => {
+  const lang = await import("../../web/app/js/lang.js");
+  const borrows = (await import("../../web/app/js/languages.js")).rowOf("pt").borrows;
+  assert.deepEqual(borrows, { "movie/prologue.mp4": "ja" });
+  try {
+    lang.setOwn(["subs/prologue.json", "movie/op1_arc.mp4"], "pt");
+    lang.borrow(borrows);
+    assert.equal(lang.asset("/assets/movie/prologue.mp4"), "/assets/ja/movie/prologue.mp4");
+    assert.equal(lang.asset("/assets/movie/op1_arc.mp4"), "/assets/pt/movie/op1_arc.mp4");
+    assert.equal(lang.isBorrowed("movie/prologue.mp4"), true);
+    assert.equal(lang.isBorrowed("movie/op1_arc.mp4"), false);
+    lang.setOwn(["text.json"], "pt");
+    lang.borrow(borrows);
+    assert.equal(lang.asset("/assets/movie/prologue.mp4"), "/assets/movie/prologue.mp4", "an older Portuguese, without the lines: the English prologue");
+    assert.equal(lang.isBorrowed("movie/prologue.mp4"), false);
+    lang.setOwn(["subs/prologue.json", "movie/prologue.mp4"], "pt");
+    lang.borrow(borrows);
+    assert.equal(lang.asset("/assets/movie/prologue.mp4"), "/assets/pt/movie/prologue.mp4", "its own, where it has one");
+    lang.borrow(undefined);
+    assert.equal(lang.isBorrowed("movie/prologue.mp4"), false);
+  } finally { lang.setOwn([]); lang.borrow(undefined); }
+  const main = readFileSync(new URL("../../web/app/js/main.js", import.meta.url), "utf8");
+  assert.match(main, /instead = isBorrowed\(`movie\/\$\{name\}\.mp4`\) \? `\/assets\/movie\/\$\{name\}\.mp4` : null;/, "where it cannot be read, the English movie");
+  assert.match(main, /if \(instead && !v\.currentTime\) \{ const url = instead; instead = null; tries\+\+; stopSubs\?\.\(\); stopSubs = null; v\.src = url; start\(\); return; \}/, "without the lines");
+});
+
 test("the prologue's subtitles: the line at a frame, none between lines, and only where the language has them", async () => {
   const { lineAt, subsFor } = await import("../../web/app/js/subs.js");
   const subs = [{ start: 43, end: 177, text: "a" }, { start: 265, end: 315, text: "b" }, { start: 325, end: 385, text: "c" }];
@@ -396,7 +428,20 @@ test("the prologue's subtitles: the line at a frame, none between lines, and onl
   assert.deepEqual([pictureLevel(p, 99), pictureLevel(p, 109) > 0.9, pictureLevel(p, 150), pictureLevel(p, 205) < 0.5, pictureLevel(p, 210)], [0, true, 1, true, 0]);
   assert.equal(pictureLevel({ start: 0, full: 10, out: null, end: 50 }, 49), 1, "cut, not faded");
   const main = readFileSync(new URL("../../web/app/js/main.js", import.meta.url), "utf8");
-  assert.match(main, /subsFor\(name\)\.then\(\(data\) => \{ if \(data && !over\) stopSubs = showSubs\(v, data, movieSubs\(\)\); \}\);/, "every movie asks (the story's and the gallery's)");
+  assert.match(main, /subsFor\(name\)\.then\(\(data\) => \{ if \(data && !over && !tries\) stopSubs = showSubs\(v, data, movieSubs\(\)\); \}\);/, "every movie asks (the story's and the gallery's)");
+  if (there("pt/subs/prologue.json")) {
+    const d = read("pt/subs/prologue.json"), src = JSON.parse(readFileSync(new URL("../data/pt_prologue_subs.json", import.meta.url), "utf8"));
+    assert.deepEqual([d.fps, d.style.look, d.subs.length], [30, "box", 80], "the translators' lines, all of them");
+    assert.deepEqual(d.subs, src.subs, "built from web-dev/data");
+    d.subs.forEach((s, i) => {
+      assert.ok(Number.isInteger(s.start) && s.start < s.end && (!i || d.subs[i - 1].end <= s.start), `subtitle ${i} in order`);
+      assert.match(s.text, /^[A-ZÀ-Ú][^|]*[a-zà-ú,?']$/s, `subtitle ${i}: ${s.text}`);
+      assert.ok(s.text.split("\n").every((row) => row.length <= 78), `subtitle ${i} fits its rows`);
+    });
+    assert.ok(d.subs.at(-1).end <= 11529, "within the original's movie (11,529 frames)");
+    assert.ok(!read("pt/index.json").files.includes("movie/prologue.mp4"), "the original's movie, not the translators'");
+    assert.ok(there("ja/movie/prologue.mp4"), "which it borrows");
+  }
   if (there("zh/subs/prologue.json")) {
     const d = read("zh/subs/prologue.json");
     assert.equal(d.fps, 30);

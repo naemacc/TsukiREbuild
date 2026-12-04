@@ -138,12 +138,16 @@ test("EXTRAS (the user, 2026-12-01): before PLAY ONLINE, Kagetsu Tohya and Melty
   assert.deepEqual(EXTRA_PLATES.map((e) => [e.plate, e.name, e.href, e.wider]), [["PLAY ONLINE", "Kagetsu Tohya", "https://kagetsu.pages.dev/", 0], ["PLAY ONLINE", "Melty Blood Re·ACT", "https://meltyreact.pages.dev/", 0]], "the top row's plate and word");
   TABS[k].sections.forEach((s, n) => {
     const kinds = s.blocks.map((b) => (Array.isArray(b) ? b[0] : "text"));
-    assert.deepEqual(kinds, ["text", "text", "text", "extra"], `${s.head}: three lines and the plate`);
+    // (Kagetsu's second line names the original game with its year, a link to a site where it is read: the user, 2026-12-03)
+    assert.deepEqual(kinds, ["text", n ? "text" : "linked", "text", "extra"], `${s.head}: three lines and the plate`);
     assert.equal(s.head, EXTRA_PLATES[n].name);
     assert.equal(s.cls, ["hm-kagetsu", "hm-melty"][n], "the title in its game's colour");
     assert.deepEqual(s.blocks[3], ["extra", n]);
   });
   for (const app of ["android", "desktop"]) assert.equal(tabsFor(app).at(-2), TABS[k], `${app}: the same tab, before PLAY`);
+  assert.deepEqual(TABS[k].sections[0].blocks[1], ["linked", "A new story with Tsukihime's cast, best read after finishing [[Tsukihime (2000)]].", "https://www.readtsukihi.me/"], "the original game, with its year, the link");
+  const { tr } = await import("../../web/app/js/sitewords.js");
+  for (const lang of ["ja", "zh", "pt", "ru"]) assert.match(tr(TABS[k].sections[0].blocks[1][1], lang), /^[^\[\]]+\[\[[^\[\]]*2000[^\[\]]*\]\][^\[\]]+$/, `${lang}: one link among its words, the year in it`);
   const css = source("style.css");
   assert.match(css, /\.wl-text \.hm-kagetsu h2 \{ color: #f4cf7c; text-shadow: [^}]*rgba\(233, 164, 64, \.55\)/, "Kagetsu's gold, its amber outermost");
   assert.match(css, /\.wl-text \.hm-melty h2 \{ color: #ff4a62; text-shadow: [^}]*rgba\(255, 42, 70, \.8\)/, "Melty's red");
