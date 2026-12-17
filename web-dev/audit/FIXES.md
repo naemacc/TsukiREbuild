@@ -2434,3 +2434,89 @@ beside the top row's (the flash blooms gold and red as the blue does); frame by 
 row; each plate opens its site in a new tab with no opener; touch (844 x 390 and upright 390 x 844): three plates over three; the page served as the Android app's address
 (appassets.androidplatform.net, touch, 844 x 390): five plates in one row from x 51 to 1539; as the desktop app's (tsukihime.desktop): five in a row; ja, zh,
 ru, pt pages and the opening line. Tests: 846, 843 pass, 3 skipped.
+
+**2026-12-03** (the user: "make this tsukihime into tsukihime(2001) and add a link", then "tsukihime was 2000"): Kagetsu Tohya's second line
+names the original game "Tsukihime (2000)", those words a link to https://www.readtsukihi.me/ (a new block, `["linked", text, address]`, the
+link between `[[` and `]]` in each language's entry; style.css `.hm-inline`). Pushed 288f2478.
+
+**2026-12-05** (the user: "add https://cadenza.arcueid.date/ in extras section"): a third section, Melty Blood Act Cadenza Ver.B, after
+Re·ACT, with its own PLAY ONLINE plate (`EXTRA_PLATES[2]`, `["extra", 2]`) and no address under it. Its colour is that site's own blue
+(#3b82ff, game.css `--mb-glow`): the title #6aa2ff with that blue the middle glow (`.hm-cadenza`), the plate tinted to hue 218 and made
+opaque as the other two are, so it is a deep blue beside the panel's pale clear plates. Three lines: what it is; Act Cadenza in arcades in
+2005, made with Ecole Software, and Ver.B on Windows in 2007 (the only two dates the sources agree on: Ver.B's own arcade date is given
+differently, so it has none); how it is played (keyboard, controller, on-screen pad, phones as controllers, one player or two) and what the
+site has (a guide to the basics, a music player), as that site's own README lists them. Words in ja, zh, pt and ru; the game's name stays
+as it is in each (`SAME`). Every letter of the Chinese lines was read against the cut faces' own tables (zh/fonts/TsukuMin.woff2 and
+TsukuGo.woff2), not against zh's text: all there, no font rebuilt.
+**Checked:** Chromium 1920 x 1080 in en, ja, zh, pt and ru: three sections, each title in its colour, the third plate at rest and under the
+pointer beside the top row's; the title on one line at the touch layer's size; no page errors.
+
+## The save file carries the saves too, 2026-12-05
+
+**Asked (the user):** "Make the save files contain the saves as well and not just the progress". It turns round the earlier rule (2026-11-12
+"no need for save slot", 2026-11-24 "no need to carry over saved"): until now Export wrote the system data alone and Import left the save
+list as it was (the entry of 2026-11-24 above).
+**What a save is on each side:** the game's record is 0x7140 bytes of engine state (script offset, layer blocks, variables, a history
+record; no picture); the port's is its own JSON (the VM's snapshot, the text window's markup, a JPEG). Neither is turned into the other
+here. What goes in the file is the port's own saves, as they are.
+**Where they go (`gamesave.js` `CARRY`):** the file has 140 records of 0x7140 bytes at 0x1800 + 0x7200 n, and the game reads a record only
+when its first word is not 0 (0xb6710). The saves are packed into one stream and cut into pieces of up to 28,964 bytes, each written at
++8 of a record that is free (first word 0, and empty or already a piece): "TSKP", version 1, piece number, piece count, bytes here, the
+stream's length and its CRC-32. The first word stays 0, so the game reads those records as empty; the file keeps its size (4,091,904
+bytes), its system data and every record the game is using, byte for byte. `readCarried` gives nothing back unless every piece is there
+and the sum agrees. A stream entry is kind (list, automatic, quick), slot, how it is packed (deflate where the browser has
+`CompressionStream`), the record without its picture, and the picture's own JPEG bytes. 19 real saves took 175 KB (about 9 KB a save); an
+empty file holds 4.05 MB.
+**Export (`savefile.js` `exportFile`):** list newest first, then the quick save, then the automatic ones, each that still fits. Over a
+loaded file the pieces go in the records that file is not using; a file with all 140 in use (the 100% save) has no room, and the note says
+so: "Saved as savedata000, with your 19 saves." / "with 4 of your 19 saves: the loaded file's own saves leave no room for the rest." A
+file exported with no saves is the same bytes as before this change.
+**Import (`importFile`):** a file that carries saves replaces the list, the automatic saves and the quick save. The browser's own are put
+aside first, in IndexedDB (`tsuki.files`, `own.saves`; `tsuki.own` records "kept", or "none" when there were none), and nothing is written
+over until that has succeeded: with no database the file's saves are not loaded, the list stays and the note says so ("Its saves were not
+loaded: this browser could not put your own aside, so they stay."). When the browser's storage is short the oldest automatic saves are
+left out; if the list itself does not fit, everything is put back as it was. A file with no carried saves (a Switch game's, the 100% save,
+the Ciel save) leaves the list alone, as before. **Remove (`removeFile`)** puts the browser's own saves back with its settings and
+progress, and changes nothing if the browser will not take them.
+**A second file without Remove in between:** what is aside stays the browser's own (it is put aside once). A file with saves over another
+with saves: the newer file's list. A file with none (the 100% save, the Ciel save, a Switch game's) over one with saves: the list stays the
+earlier file's, so a player who brought their saves over and then loads the 100% save keeps them; `tsuki.own` then has `savesOf:
+"earlier"` and the loaded line reads "X is loaded: the scenes, pictures and songs above are its own, and yours are put aside until it is
+removed. The saves are those of the file loaded before it." (it had called them X's own). A file loaded by an earlier version (`tsuki.own`
+with nothing about saves) is as before: the list is the browser's, Remove does not touch it.
+**What a file may bring (`carriedSaves`, `cleanSave`, `safeHtml`):** a save's `html` is put back in the text window as it is (vm.js
+restore, the one markup sink), so a file from somewhere else could carry a script. Each record is checked before it is kept: plain JSON of
+the snapshot's own shape, within size and depth limits, no `__proto__` / `constructor` / `prototype` keys, picture and sound names of
+letters, digits, `.`, `+`, `-` and `_` only, free text only where it is drawn as text (page, note, choices). The markup is read by a
+tokenizer that takes only what the port itself writes: span, ruby, rt, i and sup; class, data-* and a style of the few properties the text
+window sets, with plain values. A page that fails is emptied (the save still loads, its text comes with the next line); a record that fails
+is left out; a picture that is not a JPEG is dropped; unpacking stops at 1 MB a record.
+**Words:** Export, Import and Remove rows, the app's intro and PLAY line, the loaded line ("the scenes, pictures, songs and saves above are
+its own" when the list is the file's, with the file's save count as the fourth figure), the notes above, in ja / zh / pt / ru
+(`sitewords-table.js`, `sitewords-ru.js`; seven patterns a language, before the general "Saved as" / "Loaded" ones). Every Chinese letter
+of the page's words read against the cut faces' own tables: none missing. The plates' art is unchanged.
+**Checked:** `savefile.test.mjs` (container, round trip, over a loaded file, the record checks with good and bad markup, import / remove
+against a stand-in database, the never-write-over and short-storage cases, a second file over a loaded one in both orders, a file loaded
+before this version, the page's words, that vm.js still has one markup sink and `make_arcsave.mjs` its plain calls); 856 tests, 853
+pass, 3 skipped. In Chromium at 1920 x 1080 through the real page, two fresh profiles:
+19 saves made in play (list, automatic, quick; several scenes) exported from one; imported into the other, which had a save of its own:
+the note, the four figures and the loaded line, the Load screen with 19 pictures, a carried save loaded to its script, position, layers
+and text; Remove brought the other's own save back and emptied the put-aside copy. 204 real saves across en, the official English, ja,
+zh, pt and ru pass the checks with their page kept (1,230 rendered pages through `safeHtml`). A file made by hand with script tags, event
+attributes, `javascript:` addresses, a prototype key and a non-JPEG picture: imported through the page, nothing ran, no request left the
+site, the bad records were not in the list. The fields a record may hold as plain words (page, note, noteText, a choice's rows) with
+image and script tags in them, in records that pass the checks: on the Load screen's note, in the rows of a choice restored from the
+record, and in the backlog they are drawn as the letters they are (the app has no other markup sink: touch.js's two are fixed strings).
+A file with saves, then LOAD 100% SAVE over it, then REMOVE DATA through the page: the line above, 19 saves still listed, the put-aside
+copy still the browser's own list, and that list back after Remove. An import the browser refuses (no room for `tsuki.own`): "This
+browser would not store the file; nothing was changed.", the list as it was, the plates still answering. **In the native game** (the PC build, headless, on a sandbox copy of its own save with five
+records in use and the 19 saves carried in records 3 to 9): it boots, Load Game shows its own three saves and matches a run of the same
+save without the pieces, and a run that only looks leaves the file as it was. After the game wrote a save of its own (Return to Title)
+records 3 to 9 were zero: every save writes all 140 records back from memory (0x4ec60), so the game drops the carried saves, and the port
+reads that file as one with no saves in it. The Export row says so ("the Switch game does not show them, and drops them from the file when
+it saves").
+**Not done:** turning a port save into the game's record or back, so the Switch game shows none of these and its own saves are not
+loaded here. **Not run:** the Android and desktop apps (their Import / Export go through the same page code and their own file pickers,
+which are unchanged; the page's code for them is pinned by the tests only). The apps are expected to get this with their next update from
+the site, since no wrapper file changed. By touch (844 x 390 and upright 390 x 844, en and ru, the longest loaded line showing) every row
+of the tab stays inside the page.

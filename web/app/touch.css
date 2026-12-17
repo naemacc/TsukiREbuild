@@ -34,7 +34,7 @@ html.touch.turn #stage { visibility: hidden; }
 .rt-ring { position: absolute; left: 356px; top: 226px; width: 112px; height: 112px; background: url("/assets/ui/DISP_PARTS_JA/mode_ring_1.webp") 0 0 / 100% 100% no-repeat; animation: spin 2s linear infinite; }
 
 /* ---- the Back button (native 0x4a410): over the windows, under the touch ring; touch.js slides it ------------------- */
-html.touch #touch-back { display: block; position: absolute; z-index: 40; padding: 0; border: 0; background-color: transparent; background-repeat: no-repeat; outline: none; visibility: hidden; transform: translateX(280px); }
+html.touch #touch-back { display: block; position: absolute; z-index: 40; padding: 0; border: 0; background-color: transparent; background-image: url("/assets/ui/DISP_PARTS_JA/back_btn.webp"); background-repeat: no-repeat; outline: none; visibility: hidden; transform: translateX(280px); }
 
 /* ---- the hint over a story's first screen: the caption's band (mode_help), the story's face -------------------------- */
 html.touch #touch-hint { position: absolute; left: 240px; top: 20px; width: 1440px; height: 64px; opacity: 0; pointer-events: none; z-index: 4; }
@@ -72,6 +72,10 @@ html.touch .t-logo { transform-origin: 960px 72px; transform: translateY(-48px) 
 html.touch .t-rows { transform-origin: 960px 720px; transform: translateY(-222px) scale(2); }
 /* (the light is added over the page itself: the same change about the same point, from its own corner at (720, 552)) */
 html.touch .t-lumi { transform-origin: 240px -480px; transform: translateY(-48px) scale(.7); }
+/* (the Russian logo keeps the canvas with its lettering in the lower part only, rows 337-648 (style.css): at the scale above it stands half as
+   large as the others, so it is drawn at twice that, grown upward from where its foot stands (y 478), and the light with it) */
+html.touch[lang="ru"] .t-logo { transform-origin: 960px 720px; transform: translateY(-242px) scale(1.4); }
+html.touch[lang="ru"] .t-lumi { transform-origin: 240px 168px; transform: translateY(-242px) scale(1.4); }
 /* (the maker's line to the bottom left: the rows now stand where it was, and the title's movie has its own mark at the right) */
 html.touch .t-copy { transform: translate(-790px, 10px); }
 
@@ -106,6 +110,8 @@ html.touch .gl-slider::before { content: ""; position: absolute; left: 0; right:
 html.touch .modepanel.hm { height: 266px; transform: translateY(-274px); }
 html.touch .modepanel.hm.on { transform: none; }
 html.touch .hm-scroll { top: 266px; height: 814px; }
+/* (the Russian logo, the lower part of its canvas (style.css), at twice its size: about as tall as the others' whole one) */
+html.touch[lang="ru"] .wl-logo { width: 672px; height: 374px; background-size: 672px 778px; }
 html.touch .hm-bar { position: absolute; inset: 0; pointer-events: none; transform-origin: 0 993px; transform: scaleY(.81); }
 html.touch .hm-bar > .scrollstrip { pointer-events: auto; }
 /* ... with the plates in one row (the apps' five, home.js hm-row1, TOUCH.homeRow): the strip one row high, the column and its scroll bar from there */

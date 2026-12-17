@@ -14,7 +14,7 @@ const F = await import("../../web/app/js/formats.js");
 const { tr, trBlock, localize } = await import("../../web/app/js/sitewords.js");
 const { SITE_JA, SITE_ZH, SITE_PT, SAME } = await import("../../web/app/js/sitewords-table.js");
 const { SITE_RU } = await import("../../web/app/js/sitewords-ru.js");
-const { deviceLang, langOf, uiLangOf, chosenLang } = await import("../../web/app/js/lang.js");
+const { deviceLang, langOf, uiLangOf, chosenLang, langToOffer, refuseLang } = await import("../../web/app/js/lang.js");
 const read = (rel) => readFileSync(new URL(`../../${rel}`, import.meta.url), "utf8");
 
 // Every string the page can show, by walking its tables (the site's and the apps').
@@ -60,7 +60,7 @@ test("every string the opening page can show has its Japanese and its Chinese, o
   for (const k of Object.keys(SITE_JA)) assert.ok(/[\u0400-\u04ff]/.test(SITE_RU[k] ?? "") || /^\d/.test(SITE_RU[k] ?? "") || SITE_RU[k] === k, `Russian for ${k}`);
   assert.equal(tr("Language", "ru"), SITE_RU["Language"]);
   const samePt = Object.entries(SITE_PT).filter(([en, pt]) => en === pt).map(([en]) => en);
-  assert.deepEqual(samePt, ["Extras", "EXTRAS", "Kagetsu Tohya"], "every other entry is in Portuguese (Extras is Portuguese too; the game's name stays)");
+  assert.deepEqual(samePt, ["Extras", "EXTRAS", "Kagetsu Tohya", "save", "saves"], "every other entry is in Portuguese (Extras is Portuguese too; the game's name stays; a save is \"save\" there, as in its other entries)");
   for (const [en, pt] of Object.entries(SITE_PT)) assert.equal(pt.split("\n").length, en.split("\n").length, `the same rows: ${en}`);
   // (the apps' words for "browser", which this walk, run as the site, does not reach)
   for (const s of ["In this app now", "No save data in this app yet.", "Nothing to export yet: the game has not been played in this app."]) assert.ok(SITE_JA[s] && SITE_ZH[s] && SITE_PT[s], s);
@@ -116,6 +116,28 @@ test("blocks and word tables are looked up as they are drawn; paths and commands
   assert.deepEqual(trBlock(["rows", [["web/app", "The game: its engine, its interface and its styles."]]], "zh"), ["rows", [["web/app", "游戏本身：引擎、界面和样式。"]]]);
   assert.deepEqual(trBlock(["rows", [["Georgia", "The story, choices, the log and Yes / No questions. Then Times New Roman, then the included Gelasio, which has Georgia's widths.", "Georgia"]]], "ja")[1][0][0], "Georgia", "a font's name in its own font");
   assert.equal(trBlock("logo", "ja"), "logo");
+  // the saves that go with a file (savefile.js exportFile / importFile): every form of the two lines, in each language, before the plain form's pattern
+  for (const lang of ["ja", "zh", "pt", "ru"]) {
+    const w = localize(H.SAVE_TEXT_EN, lang), en = H.SAVE_TEXT_EN;
+    const lines = [[w.exported("savedata000", 3, 3), en.exported("savedata000", 3, 3)], [w.exported("savedata000", 1, 1), en.exported("savedata000", 1, 1)],
+      [w.exported("savedata000", 2, 9), en.exported("savedata000", 2, 9)], [w.loaded("savedata000", 4), en.loaded("savedata000", 4)], [w.loaded("savedata000", 1), en.loaded("savedata000", 1)],
+      [w.loadedKept("savedata000"), en.loadedKept("savedata000")]];
+    for (const [there, here] of lines) assert.ok(there !== here && there !== tr(en.exported("savedata000"), lang) && there !== tr(en.loaded("savedata000"), lang), `${lang}: ${here}`);
+    assert.equal(new Set(lines.map((l) => l[0])).size, lines.length, `${lang}: each form its own line`);
+    assert.match(w.exported("savedata000", 2, 9), /2/); assert.match(w.exported("savedata000", 2, 9), /9/); assert.match(w.loaded("savedata000", 4), /4/);
+    const theirs = "savedata000 is loaded: the scenes, pictures, songs and saves above are its own, and yours are put aside until it is removed.";
+    assert.notEqual(tr(theirs, lang), theirs, `${lang}: the loaded file's line with its saves`);
+    // (a second file over it that brings none: the saves are the earlier file's, in each language's own words and none of the other two lines')
+    const earlier = "The 100% save is loaded: the scenes, pictures and songs above are its own, and yours are put aside until it is removed. The saves are those of the file loaded before it.";
+    const made = "The 100% save is loaded: the scenes, pictures and songs above are its own, and yours are put aside until it is removed. The saves are still the ones made here.";
+    assert.notEqual(tr(earlier, lang), earlier, `${lang}: the earlier file's saves`);
+    assert.notEqual(tr(earlier, lang), tr(made, lang), `${lang}: not the line for saves made here`);
+    assert.ok(!/[A-Za-z]{4,} is loaded/.test(tr(earlier, lang)), `${lang}: no English left in it`);
+  }
+  assert.equal(H.SAVE_TEXT_EN.exported("savedata000"), "Saved as savedata000.");
+  assert.equal(H.SAVE_TEXT_EN.exported("savedata000", 2, 9), "Saved as savedata000, with 2 of your 9 saves: the loaded file's own saves leave no room for the rest.");
+  assert.equal(H.SAVE_TEXT_EN.loaded("savedata000"), "Loaded savedata000.");
+  assert.equal(H.SAVE_TEXT_EN.loaded("savedata000", 12), "Loaded savedata000, with its 12 saves.");
   const save = localize(H.SAVE_TEXT_EN, "zh");
   assert.equal(save.keys, "按键：E 导出，I 导入。");
   assert.equal(save.exported("a.bin"), "已保存为 a.bin。");
@@ -146,4 +168,38 @@ test("the language a visit starts in: the one chosen, else the device's first of
   assert.equal(uiLangOf("en", store(), "android", nav("zh-CN")), "zh", "but its page is in the device's language from the start");
   assert.equal(uiLangOf("en", store({ "tsuki.lang": "en" }), "android", nav("zh-CN")), "en", "until one is chosen");
   assert.equal(uiLangOf("ja", store(), null, nav("zh-CN")), "ja", "on the site the page is in the game's language");
+});
+
+test("an app opened on a device in another language offers it once: not where one is chosen, refused, or on the site", () => {
+  const nav = (...languages) => ({ languages, language: languages[0] });
+  for (const [device, lang] of [["ja-JP", "ja"], ["zh-TW", "zh"], ["pt-BR", "pt"], ["ru-RU", "ru"]]) assert.equal(langToOffer(store(), "android", nav(device)), lang);
+  assert.equal(langToOffer(store(), "desktop", nav("en-US", "ja")), null, "a device in English");
+  assert.equal(langToOffer(store(), "desktop", nav("fr-FR")), null, "a language the game has not got");
+  assert.equal(langToOffer(store(), null, nav("ru-RU")), null, "the site plays the device's language without asking");
+  assert.equal(langToOffer(store({ "tsuki.lang": "en" }), "android", nav("ru-RU")), null, "English chosen on LANGUAGE");
+  const kept = {}, s = { getItem: (k) => kept[k] ?? null, setItem: (k, v) => { kept[k] = v; } };
+  refuseLang("ru", s);
+  assert.equal(langToOffer(s, "android", nav("ru-RU")), null, "No is kept");
+  assert.equal(chosenLang(s), null, "and is not a choice of English: the page stays in the device's language");
+  assert.equal(langToOffer(s, "android", nav("ja-JP")), "ja", "a device changed to another language is asked about that one");
+  assert.equal(langToOffer({ getItem() { throw Error("refused"); } }, "android", nav("ru-RU")), null);
+});
+
+test("the question as the app opens, in the device's own language, within the question window's rows", () => {
+  const ask = U.UPDATE_TEXT.offerLang, names = { ja: "Japanese", zh: "Chinese", pt: "Portuguese", ru: "Russian" };
+  assert.equal(ask("Russian", 28e6, false), "Play in Russian?\nIt needs a download (28 MB).");
+  assert.equal(ask("Russian", 28e6, true), "Play in Russian?\nIt needs a download (28 MB),\nwith the latest update.");
+  const said = (lang, newer) => tr(ask(tr(names[lang], lang), 101e6, newer), lang);
+  assert.equal(said("ru", false), "Играть на русском?\nНужна загрузка (101 MB).");
+  assert.equal(said("pt", true), "Jogar em português?\nÉ preciso baixar 101 MB,\njunto com a última atualização.");
+  for (const lang of Object.keys(names)) for (const newer of [false, true]) {
+    const rows = said(lang, newer).split("\n");
+    assert.equal(rows.length, newer ? 3 : 2, lang);
+    assert.ok(!/Play|download/.test(rows.join()), lang);
+    for (const row of rows) assert.ok([...row].length <= (lang === "ja" || lang === "zh" ? 18 : 36), row);
+  }
+  // asked once the site has answered, before the update's own question, which No goes on to
+  const home = read("web/app/js/home.js");
+  assert.match(home, /if \(!\(await offerLang\(ask\)\)\) ask\(\);/);
+  assert.match(home, /refuseLang\(lang\); then\(\); \}/);
 });

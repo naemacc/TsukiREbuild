@@ -59,3 +59,17 @@ def mrgd(buf):
             end = hdr + so2 * 0x800 + bo2
         out.append((off, end))
     return out
+
+
+def script_names(block):
+    """The script names in allscr.mrg's first entry, in the archive's order.
+
+    A record is 32 bytes: the name, NULs up to 30, then CRLF. The names are read by their CRLFs, not in 32-byte steps,
+    because the entry mrgd() returns can be longer than its records: the original game's archiver puts 1-8 bytes of
+    0xFF after every entry, and they come along (the translation's file has none, so 32-byte steps happened to work
+    there and failed to decode the 0xFF on the original). What follows the last CRLF is cut at that fill; in both files
+    it is an empty record. A name that is not UTF-8 is an error, not a guess."""
+    records = block.split(b"\r\n")
+    records[-1] = records[-1].split(b"\xff")[0]
+    names = [r.split(b"\0")[0] for r in records]
+    return [n.decode() for n in names if n]

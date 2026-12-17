@@ -1,6 +1,6 @@
 // home.js - the page the game opens on: six tabs on the game's own panel, ABOUT (what this project is and how it was made, welcome.js, and where its source
 // is), DOWNLOAD (the game as an app: Windows and Android to download, macOS and Linux to build), SAVE DATA (the browser's saves to and from the game's own
-// save file, savefile.js), LANGUAGE (the game's language, and English's two translations), EXTRAS (two more games' sites, EXTRA_PLATES) and PLAY ONLINE, whose PRESS ANY BUTTON starts the game; that
+// save file, savefile.js), LANGUAGE (the game's language, and English's two translations), EXTRAS (three more games' sites, EXTRA_PLATES) and PLAY ONLINE, whose PRESS ANY BUTTON starts the game; that
 // press is also the click a browser wants before it plays sound. Its words are in the language the game is in (lang.js UILANG): English, or Japanese or
 // Chinese from sitewords.js, where the English below is looked up as it is drawn.
 // Built as the quick bar is (ui.js buildPanel), from the game's art: the mode panel's strip with its plates relettered (six on the site, four in the
@@ -9,7 +9,8 @@
 // a stray tap starts nothing. Not where the address asks for a scene (?script, for tests and the scene links in ABOUT's Extras).
 // The Android and desktop apps (web-dev/android, web-dev/desktop) open on it too, with five tabs (tabsFor): ABOUT, SAVE DATA, LANGUAGE, EXTRAS and PLAY, the
 // site's PLAY ONLINE under the app's name for it. There is no DOWNLOAD there (it is the download). LANGUAGE has the site's four language plates, but the
-// apps are built in English: Japanese's, Chinese's and Portuguese's files are downloaded the first time one is chosen, after asking (update.js langPlan); and PLAY's
+// apps are built in English: another language's files are downloaded the first time it is chosen, after asking (update.js langPlan), and an app opened on a
+// device in one of them asks about it at once (offerLang); and PLAY's
 // page has the app's updates (update.js). What a browser does for the page the app does through apphost.js: Export's file goes where the player
 // chooses, and a link opens in the system's browser.
 import { sprite, quickBarArt, panelBack } from "./ui.js";
@@ -17,10 +18,10 @@ import { TOUCH, appleTouch } from "./touch.js";
 import { MEDIA_TEXT, mediaLine, moviesPlay, soundPlays } from "./formats.js";
 import { ButtonState, pressPulse } from "./uifx.js";
 import { SECTIONS, TOUCH_INTRO, blockEl } from "./welcome.js";
-import { ENGLISH, LANG, UILANG, asset, chooseEnglish, chooseLang } from "./lang.js";
+import { ENGLISH, LANG, UILANG, asset, chooseEnglish, chooseLang, chosenLang, langToOffer, refuseLang } from "./lang.js";
 import { LANGUAGE_TABLE, downloadNoteOf, gatedOf, platesOf, rowsOf, startLinesOf } from "./languages.js";
 import { tr, trBlock, localize } from "./sitewords.js";
-import { FILE_NAME, NOTE, dropBase, exportSaves, hasImported, importSaves, keepBase, loadBase, loadedData, readSaves, removeImported } from "./savefile.js";
+import { FILE_NAME, NOTE, dropBase, exportFile, hasImported, importFile, keepBase, loadBase, loadedData, readSaves, removeFile } from "./savefile.js";
 import { GAME } from "./gamesave.js";
 import { fullSaveFile } from "./fullsave.js";
 import { arcSaveFile } from "./arcsave.js";
@@ -68,17 +69,18 @@ const ABOUT_SECTIONS = SECTIONS.map(({ head, blocks }) => ({ head, blocks }));
 ABOUT_SECTIONS.splice(1, 0, SOURCE);
 // LANGUAGE: the three plates, and English's two translations under them while the game is in English (langBlock).
 const LANGUAGE_TAB = { plate: "LANGUAGE", sections: [{ head: "Language", blocks: [["lang"]] }] };
-// EXTRAS (the user, 2026-12-01), before PLAY ONLINE, and in the apps before PLAY ("Add this extras tab to android and desktop"): two more games of the same world, each on a site of its own. A section a game:
-// its title in the game's colour, with the glow the page's titles have in theirs (`cls`, style.css .hm-kagetsu / .hm-melty), what it is, one of the
+// EXTRAS (the user, 2026-12-01), before PLAY ONLINE, and in the apps before PLAY ("Add this extras tab to android and desktop"): more games of the same world (three since 2026-12-05, the user: "add https://cadenza.arcueid.date/ in extras section"), each on a site of its own. A section a game:
+// its title in the game's colour, with the glow the page's titles have in theirs (`cls`, style.css .hm-kagetsu / .hm-melty / .hm-cadenza), what it is, one of the
 // panel's plates saying PLAY ONLINE that opens it (["extra", n]; no address under it: the user, "no need for those links when buttons do the
 // same"). The plate is the panel's own, as the top row's, in the game's colour in place of the panel's blue (tint, tintPlate): Kagetsu Tohya's
-// gold (#f4cf7c) and Melty Blood Re·ACT's red (#ff2a46), from those sites' own styles. (What each line says of its site is what that site has: Kagetsu's downloads, flowchart, guide and music player; Melty's two
-// players, controller and on-screen pad. Nothing of either story: the user, 2026-12-01, "youre giving spoilers".)
+// gold (#f4cf7c), Melty Blood Re·ACT's red (#ff2a46) and Act Cadenza's blue (#3b82ff, deeper than the panel's and not clear as it is), from those sites' own styles. (What each line says of its site is what that site has: Kagetsu's downloads, flowchart, guide and music player; Melty's two
+// players, controller and on-screen pad; Cadenza's those, its phones as controllers, guide and music player. Its years are the arcade game's (2005) and Ver.B's Windows release's (2007; Ver.B's own arcade date is given differently by different sources, so it has none). Nothing of any story: the user, 2026-12-01, "youre giving spoilers".)
 // The one address among the words (the user, 2026-12-03: "make this tsukihime into tsukihime(2001) and add a link", then "tsukihime was 2000"):
 // the original game, named with its year, is a link to a site where it is read (["linked", words, address]: the words between [[ and ]] are the link).
 export const EXTRA_PLATES = [
   { plate: "PLAY ONLINE", name: "Kagetsu Tohya", href: "https://kagetsu.pages.dev/", wider: 0, tint: { hue: 40, turn: 0.3, sat: 1, scale: 0.85, opaque: 1.6 } },
   { plate: "PLAY ONLINE", name: "Melty Blood Re·ACT", href: "https://meltyreact.pages.dev/", wider: 0, tint: { hue: 352, turn: 0.15, sat: 1.1, scale: 0.75, opaque: 1.6 } },
+  { plate: "PLAY ONLINE", name: "Melty Blood Act Cadenza Ver.B", href: "https://cadenza.arcueid.date/", wider: 0, tint: { hue: 218, turn: 0.3, sat: 1.15, scale: 0.8, opaque: 1.6 } },
 ];
 const EXTRAS_TAB = { plate: "EXTRAS", sections: [
   { head: "Kagetsu Tohya", cls: "hm-kagetsu", blocks: [
@@ -91,6 +93,11 @@ const EXTRAS_TAB = { plate: "EXTRAS", sections: [
     "Made by French-Bread (then Watanabe Seisakujo) with TYPE-MOON; Re·ACT, from 2004, is its update, with more fighters.",
     "Played with a keyboard, a controller or the on-screen pad, by one player or two.",
     ["extra", 1]] },
+  { head: "Melty Blood Act Cadenza Ver.B", cls: "hm-cadenza", blocks: [
+    "Melty Blood's arcade version, played in the browser.",
+    "Act Cadenza, made with Ecole Software, came to arcades in 2005; Ver.B, its update, came to Windows in 2007.",
+    "Played with a keyboard, a controller, the on-screen pad or phones as controllers, by one player or two. The site has a guide to the basics and a music player.",
+    ["extra", 2]] },
 ] };
 // The panel's plate art (quickBarArt's sheet, as RGBA) moved from its blue to another colour: each pixel's hue from the art's blue band (cyan in the
 // pressed row, blue under the pointer) to `hue`, the band's spread kept by `turn` so the pressed row stays the lighter; its saturation by `sat`; its
@@ -118,6 +125,8 @@ export function tintPlate({ hue, turn = 0.3, sat = 1, scale = 1, light = 0.5, pu
     }
   };
 }
+// Export's row on SAVE DATA: what the file holds, and that the saves in it are this site's and its apps' to read.
+const EXPORT_ROW = "Saves the settings and progress shown above as savedata000: the flowchart, the gallery, what has been read. The saves made here go in it too, for this site and its apps to load; the Switch game does not show them, and drops them from the file when it saves.";
 const SITE_TABS = [
   { plate: "ABOUT", sections: ABOUT_SECTIONS },
   { plate: "DOWNLOAD", sections: [
@@ -166,9 +175,9 @@ const SITE_TABS = [
     ["data"],
     ["saves"],
     ["rows", [
-      ["Export", "Saves the settings and progress shown above as savedata000: the flowchart, the gallery, what has been read. The saves made here are not in it; they stay here."],
-      ["Import", "Loads the settings and progress of a savedata000 here, not its saves: the save list keeps the saves made here. Your own settings and progress are put aside, not lost."],
-      ["Remove", "Takes the imported file, the 100% save or the Ciel route save out again, and your own settings and progress are back as they were. The saves you make here are yours throughout."],
+      ["Export", EXPORT_ROW],
+      ["Import", "Loads the settings and progress of a savedata000 here, and the saves in a file exported from this site or its apps. A Switch game's own saves are not loaded. Your own settings and progress are put aside, not lost, and your saves with them when the file brings saves."],
+      ["Remove", "Takes the imported file, the 100% save or the Ciel route save out again, and your own settings, progress and saves are back as they were."],
       ["100% save", "Loads a finished game's progress, with everything open. It warns and asks first; your own progress is put aside, and your settings stay."],
       ["Ciel route", "Loads a save in which Arcueid's route has been played to its end, which is what opens Ciel's route. It asks first; your own progress is put aside, and your settings stay."],
     ]],
@@ -191,14 +200,14 @@ const APP_TABS = [
   { plate: "ABOUT", sections: SITE_TABS[0].sections.map((s, n) => (n ? s : { head: s.head, blocks: s.blocks.filter((b) => b[0] !== "note" && b[0] !== "media") })) },
   { plate: "SAVE DATA", sections: [{ head: "Your save data", blocks: [
     "Saves, settings and progress are kept in this app, apart from the website's: removing the app, or clearing its data, removes them, and another device starts with none.",
-    "Export and Import use the Nintendo Switch game's own save format, the file savedata000: the original game reads what Export writes, and the Switch game's progress can be loaded here. The website's SAVE DATA page reads and writes the same file, so progress goes between the two that way.",
+    "Export and Import use the Nintendo Switch game's own save format, the file savedata000: the original game reads what Export writes, and the Switch game's progress can be loaded here. The website's SAVE DATA page reads and writes the same file, so progress and saves go between the two that way.",
     ...SITE_TABS[2].sections[0].blocks.slice(2),
   ] }] },
   LANGUAGE_TAB,
   EXTRAS_TAB,
   { plate: "PLAY", sections: [
     { head: "Play", blocks: [
-      "Everything the game plays is inside this app: no connection is needed, and nothing is fetched while you play. Saves, settings and progress are kept in the app; SAVE DATA saves the settings and progress as a file.",
+      "Everything the game plays is inside this app: no connection is needed, and nothing is fetched while you play. Saves, settings and progress are kept in the app; SAVE DATA saves them as a file.",
       ["langnow"],
       ["press"],
     ] },
@@ -285,9 +294,10 @@ const REOPEN = "tsuki.home.tab";   // (kept for one reload: the page a change of
 const STARTS = startLinesOf();
 export const LANG_NOW = { en: STARTS.en, aniplex: "The game starts in English: Aniplex's official translation.", ...STARTS, change: "LANGUAGE changes it." };
 // Export, Import and Remove, on SAVE DATA's page (savefile.js): three of the panel's plates under the list of what the browser holds now. The file is the
-// Nintendo Switch game's own save, savedata000 (gamesave.js), so a save goes between the game and this page both ways. Import loads such a file's settings
-// and progress over the browser's own, which are put aside; Remove takes the file out again, after a question in the game's Yes / No window, and the
-// browser's own are back. Both load the page again, back on SAVE DATA.
+// Nintendo Switch game's own save, savedata000 (gamesave.js), so settings and progress go between the game and this page both ways; the saves made here
+// ride in it too, for this page and the apps to read back (the game's own saves and the port's are not each other's). Import loads such a file's settings
+// and progress over the browser's own, which are put aside, and its saves in the list's place where it carries any; Remove takes the file out again,
+// after a question in the game's Yes / No window, and the browser's own are back. Both load the page again, back on SAVE DATA.
 export const SAVE_PLATES = [{ act: "export", plate: "EXPORT SAVES" }, { act: "import", plate: "IMPORT SAVES" }, { act: "remove", plate: "REMOVE DATA" }];
 // The 100% save's plate, next to REMOVE DATA: the same plate made `wider` than the others, for its longer words. Its warning is the question it asks
 // when pressed (SAVE_TEXT.askFull).
@@ -311,9 +321,14 @@ export const SAVE_TEXT_EN = {
   askCiel: "Loads a save with Arcueid's route finished,\nwhich opens Ciel's route.\nLoad it?",
   cielLoaded: "Loaded the Ciel route save. Ciel's route branches off on day 3 of a new game.",
   none: `Nothing to export yet: the game has not been played in this ${HERE}.`,
-  exported: (name) => `Saved as ${name}.`,
+  // saves: how many of the saves made here went into the file, of: of how many (fewer where a loaded file's own saves leave no room: gamesave.js CARRY)
+  exported: (name, saves = 0, of = 0) => (saves < of ? `Saved as ${name}, with ${saves} of your ${of} saves: the loaded file's own saves leave no room for the rest.`
+    : saves === 1 ? `Saved as ${name}, with your save.` : saves ? `Saved as ${name}, with your ${saves} saves.` : `Saved as ${name}.`),
   unsaved: "The file could not be saved there.",
-  loaded: (name) => `Loaded ${name}.`,   // (what it holds is in the list above the plates)
+  // (what it holds is in the list above the plates) saves: how many of the file's saves are in the list now
+  loaded: (name, saves = 0) => (saves === 1 ? `Loaded ${name}, with its save.` : saves ? `Loaded ${name}, with its ${saves} saves.` : `Loaded ${name}.`),
+  // the file carries saves, and the browser's own list could not be put aside for them (no database): it stays
+  loadedKept: (name) => `Loaded ${name}. Its saves were not loaded: this ${HERE} could not put your own aside, so they stay.`,
 };
 export const SAVE_TEXT = localize(SAVE_TEXT_EN);
 // The line under the logo before a plate is chosen.
@@ -395,14 +410,15 @@ export async function openHome(ui, { started = null } = {}) {
       if (leaving) return;
       ui.audio.start();
       ui.sound(1);
-      let file = null;
-      try { file = exportSaves(localStorage, hasImported() ? await loadBase() : null, (ui.vm || globalThis.vm)?.gallery?.seen || null); } catch { /* storage refused: nothing to export */ }
-      if (!file) { say(SAVE_TEXT.none, true); return; }
+      let out = null;
+      try { out = await exportFile(localStorage, hasImported() ? await loadBase() : null, (ui.vm || globalThis.vm)?.gallery?.seen || null); } catch { /* storage refused: nothing to export */ }
+      if (!out) { say(SAVE_TEXT.none, true); return; }
+      const { file, saves, of } = out;
       if (HOST) {
         // in the app there is no browser to take a download: the app asks where the file is to go and writes it there (apphost.js saveFile)
         try {
           const kept = await HOST.call("saveFile", { name: FILE_NAME, data: toBase64(file) });
-          if (kept.saved) say(SAVE_TEXT.exported(kept.name || FILE_NAME));
+          if (kept.saved) say(SAVE_TEXT.exported(kept.name || FILE_NAME, saves, of));
         } catch { say(SAVE_TEXT.unsaved, true); }
         return;
       }
@@ -412,13 +428,17 @@ export async function openHome(ui, { started = null } = {}) {
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(href), 60000);
-      say(SAVE_TEXT.exported(FILE_NAME));
+      say(SAVE_TEXT.exported(FILE_NAME, saves, of));
     };
     // The file's parts in the browser's place and the file itself kept, then the page again: everything the game read when it loaded is read anew,
     // and the page comes back here.
-    const load = async (sys, bytes, { note = SAVE_TEXT.loaded(FILE_NAME), ...how } = {}) => {
-      try { importSaves(sys, localStorage, how); } catch (e) { say(e.message, true); return; }
+    // (its saves too, where it carries any: savefile.js importFile; the note then says how many, or that they could not be loaded)
+    const load = async (sys, bytes, { note = null, ...how } = {}) => {
+      if (leaving) return;
       leaving = true;
+      let got;
+      try { got = await importFile(sys, bytes, localStorage, how); } catch (e) { leaving = false; say(e.message, true); return; }
+      note ??= got.kept ? SAVE_TEXT.loaded(FILE_NAME, got.saves) : SAVE_TEXT.loadedKept(FILE_NAME);
       ui.sound(6);
       try { sessionStorage.setItem(NOTE, note); } catch { /* it opens on its first page */ }
       await keepBase(bytes);
@@ -451,8 +471,9 @@ export async function openHome(ui, { started = null } = {}) {
       if (!hasImported()) { say(SAVE_TEXT.nothing, true); return; }
       ui.dialog(SAVE_TEXT.askRemove, async (back) => {
         back();
-        try { if (!removeImported()) return; } catch (e) { say(e.message, true); return; }
+        if (leaving) return;
         leaving = true;
+        try { if (!(await removeFile())) { leaving = false; return; } } catch (e) { leaving = false; say(e.message, true); return; }
         ui.sound(6);
         try { sessionStorage.setItem(NOTE, SAVE_TEXT.removed); } catch { /* it opens on its first page */ }
         await dropBase();
@@ -553,6 +574,29 @@ export async function openHome(ui, { started = null } = {}) {
     };
     // whether the app has a language's files (asked of the app each time: an update may have brought them)
     const langIn = async (lang) => { try { return hasLang((await HOST.call("info")).update?.current, lang); } catch { return false; } };
+    // The device's language, as the app opens (the user, 2026-12-15): where the game has it, nothing has been chosen yet and it has not been refused
+    // before (lang.js langToOffer), the app asks whether to play in it, with the size of its download. Yes downloads it and the page comes back in it;
+    // No keeps English, is not asked again, and goes on to `then`. Files that are in already are just switched to. With no connection nothing is said,
+    // and it is asked the next time. Returns whether it is dealt with here.
+    const offerLang = async (then) => {
+      const lang = langToOffer();
+      if (!lang || !LANG_DIRS[lang] || leaving || updBusy) return false;
+      if (await langIn(lang)) {
+        if (leaving || ui.items !== own) return false;
+        chooseLang(lang);
+        if (chosenLang() !== lang) return false;   // (a choice that is not kept would load the page again without end)
+        reloadIn();
+        return true;
+      }
+      updBusy = true;
+      let plan;
+      try { plan = await langPlan(HOST, lang); } catch { plan = { state: "offline" }; }
+      updBusy = false;
+      if (leaving || ui.items !== own || chosenLang() || plan.state !== "update") return false;
+      ui.dialog(U.offerLang(tr(LANG_NAMES[lang]), plan.bytes, plan.newer), (back) => { back(); updGet(plan, lang); },
+        (back) => { back(); ui.sel = NONE; refuseLang(lang); then(); }, plan.newer ? { three: true } : {});
+      return true;
+    };
     // The question, where there is something to ask and nothing else is being asked.
     const updAsk = () => {
       if (leaving || updBusy || ui.items !== own) return;
@@ -891,9 +935,10 @@ export async function openHome(ui, { started = null } = {}) {
       let updated = false;
       try { updated = !!sessionStorage.getItem(UPDATED); sessionStorage.removeItem(UPDATED); } catch { /* its first page */ }
       if (updated) { show(PLAY); ui.select(PLAY); }
-      updLook().then(() => {
+      const ask = () => { if (!updated) updAsk(); };
+      updLook().then(async () => {
         if (updated && upd.state === "current") { upd = { ...upd, state: "done" }; updSay(); }
-        else if (!updated) updAsk();
+        if (!(await offerLang(ask))) ask();   // the device's language first: its download brings a newer version with it
       });
     }
 

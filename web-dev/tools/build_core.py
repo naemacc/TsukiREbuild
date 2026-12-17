@@ -93,8 +93,7 @@ def main():
     d = rom.read("allscr.mrg")
     ents = mzx.mrgd(d)
     nb = d[ents[0][0]:ents[0][1]]
-    names = [nb[i:i + 32].split(b"\r\n")[0].split(b"\0")[0].decode() for i in range(0, len(nb), 32)]
-    names = [n for n in names if n]
+    names = mzx.script_names(nb)
     scripts = []
     for i, (o, e) in enumerate(ents[3:]):
         raw = mzx.mzx(d[o:e])

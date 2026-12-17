@@ -493,7 +493,8 @@ export function installTouch({ win = window, doc = document } = {}) {
     const B = T.back, back = doc.createElement("button");
     back.id = "touch-back";
     back.setAttribute("aria-label", "Back");
-    back.style.cssText = `left:${B.x}px;top:${B.y}px;width:${B.w}px;height:${B.h}px;background-image:url("${ART}/DISP_PARTS_JA/back_btn.webp");`;
+    // (its picture is named in touch.css, not here: a language's own plate takes its place there, lang.js localizeStyles)
+    back.style.cssText = `left:${B.x}px;top:${B.y}px;width:${B.w}px;height:${B.h}px;`;
     const cell = (i) => { back.style.backgroundPosition = `${-B.cells[i][0]}px ${-B.cells[i][1]}px`; };
     cell(0);
     back.addEventListener("pointerdown", () => cell(1));

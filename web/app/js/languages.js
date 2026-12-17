@@ -45,7 +45,7 @@ export const LANGUAGE_TABLE = /* languages: */ [
     "start": "The game starts in PORTUGUÊS, the Brazilian Portuguese fan translation by Fate Café and HanabiWorks.", "layers": ["pt"], "scripts": "en", "html": "pt-BR",
     "device": true, "download": true, "packs": true, "borrows": { "movie/prologue.mp4": "ja" } },
   { "code": "ru", "plate": "РУССКИЙ", "name": "Russian",
-    "row": "Living FLCL's Russian fan translation, finished for Arcueid's route and for Ciel's up to the day 14 branch: the rest is in English.",
+    "row": "Living FLCL's Russian fan translation, finished for Arcueid's route and for Ciel's to its first ending: the rest is in English.",
     "start": "The game starts in РУССКИЙ, Living FLCL's Russian fan translation.", "layers": ["ru"], "scripts": "ru", "html": "ru",
     "device": true, "download": true, "packs": true },
   { "code": "es", "plate": "ESPAÑOL", "row": "Taikutsu Translations' Spanish fan translation is in the works, expected in early 2027.", "coming": true }

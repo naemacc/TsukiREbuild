@@ -360,7 +360,7 @@ export class VM {
     // A profile from before the marks were kept: every line it showed raises its message's block to that index.
     if (!this.read?.some((b) => b)) return;
     try {
-      const map = await (await fetch("/assets/scripts/zlines.json")).json();
+      const map = await (await fetch(asset("/assets/scripts/zlines.json"))).json();
       for (const [line, codes] of Object.entries(map)) if (this.isRead(Number(line))) for (const c of codes) this.raiseRead(c);
       this.saveRead();
     } catch (e) { console.warn("read marks not carried over:", e.message); }
@@ -2391,7 +2391,7 @@ export class VM {
       effects: Object.fromEntries(Object.entries(l.effects).map(([k, e]) => [k, rebaseEffect(e, now, 0)])) });
     const el = document.getElementById("text");
     return {
-      script: this.scriptIndex, pc: this.choosing ? this.choosing.pc : this.pc, vars: { ...this.vars }, lang: LANG,
+      script: this.scriptIndex, pc: this.choosing ? this.choosing.pc : this.pc, vars: { ...this.vars }, lang: LANG, ops: this.script.ops?.length,
       layers: [...this.layers.values()].map(state), pending: [...this.pending.values()].map(state), removed: [...this.removed],
       ghosts: [...this.ghosts.values()].map(state),
       page: this.text.pageParts.slice(), html: el.innerHTML,
@@ -2503,6 +2503,9 @@ export class VM {
     // A record made in the other language (a save from before the switch, or from before there was one: English) stands at another command of
     // the scripts the two do not share: carried across by its line (langsave.js). English and Portuguese play the same scripts: it stands as it is.
     if (scriptsOf(s.lang) !== scriptsOf(LANG)) s = await this.carry(s);
+    // Russian's Q&A corners played the English scripts until 2026-12-15, the translators' since (fewer commands): a record from before has no count of
+    // its script's commands (`ops`), and is carried across as an English one is.
+    else if (!rewind && LANG === "ru" && s.ops === undefined && /^QA_/.test(s.name || "")) s = await this.carry({ ...s, lang: "en" });
     this.stop();
     this.endInstant(false);   // the restore puts the sound back itself
     const gen = this.generation;   // a later restore or stop ends this one

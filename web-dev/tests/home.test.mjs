@@ -30,7 +30,7 @@ test("six tabs: ABOUT, DOWNLOAD, SAVE DATA, LANGUAGE, EXTRAS, PLAY ONLINE, each 
   assert.equal(TABS[ABOUT].sections.length, SECTIONS.length + 1, "everything the first-visit page said, and the source's section (what was GITHUB, 2026-11-16)");
   for (const k of [SAVE, 3, PLAY]) assert.equal(TABS[k].sections.length, 1, TABS[k].plate);
   assert.deepEqual(TABS[1].sections.map((s) => s.head), ["Download the game", "Windows", "Android", "macOS and Linux"], "what the app is, the two downloads, then how the other two are built");
-  assert.deepEqual(TABS[4].sections.map((s) => s.head), ["Kagetsu Tohya", "Melty Blood Re·ACT"], "a game a section");
+  assert.deepEqual(TABS[4].sections.map((s) => s.head), ["Kagetsu Tohya", "Melty Blood Re·ACT", "Melty Blood Act Cadenza Ver.B"], "a game a section");
 });
 
 test("ABOUT's source section links the repository, DOWNLOAD's the four apps, PLAY ONLINE's has the prompt that starts the game", () => {
@@ -131,17 +131,17 @@ test("with no WebGL 2 at all the page says so, with how to turn it on, instead o
   assert.match(main, /try \{ return new Renderer\(\$\("gl"\)\); \} catch \(e\) \{ showNoGl\(\$\("ui"\)\); throw e; \}/, "shown where the renderer can't start");
 });
 
-test("EXTRAS (the user, 2026-12-01): before PLAY ONLINE, Kagetsu Tohya and Melty Blood Re·ACT, each with its title in its colour, a PLAY ONLINE plate of the panel's in its colour that opens its site (no address under it)", async () => {
+test("EXTRAS (the user, 2026-12-01): before PLAY ONLINE, Kagetsu Tohya, Melty Blood Re·ACT and (2026-12-05) Act Cadenza Ver.B, each with its title in its colour, a PLAY ONLINE plate of the panel's in its colour that opens its site (no address under it)", async () => {
   const { EXTRA_PLATES, tintPlate, tabsFor } = await import("../../web/app/js/home.js");
   const k = TABS.findIndex((t) => t.plate === "EXTRAS");
   assert.equal(k, PLAY - 1, "the tab just before PLAY ONLINE");
-  assert.deepEqual(EXTRA_PLATES.map((e) => [e.plate, e.name, e.href, e.wider]), [["PLAY ONLINE", "Kagetsu Tohya", "https://kagetsu.pages.dev/", 0], ["PLAY ONLINE", "Melty Blood Re·ACT", "https://meltyreact.pages.dev/", 0]], "the top row's plate and word");
+  assert.deepEqual(EXTRA_PLATES.map((e) => [e.plate, e.name, e.href, e.wider]), [["PLAY ONLINE", "Kagetsu Tohya", "https://kagetsu.pages.dev/", 0], ["PLAY ONLINE", "Melty Blood Re·ACT", "https://meltyreact.pages.dev/", 0], ["PLAY ONLINE", "Melty Blood Act Cadenza Ver.B", "https://cadenza.arcueid.date/", 0]], "the top row's plate and word");
   TABS[k].sections.forEach((s, n) => {
     const kinds = s.blocks.map((b) => (Array.isArray(b) ? b[0] : "text"));
     // (Kagetsu's second line names the original game with its year, a link to a site where it is read: the user, 2026-12-03)
     assert.deepEqual(kinds, ["text", n ? "text" : "linked", "text", "extra"], `${s.head}: three lines and the plate`);
     assert.equal(s.head, EXTRA_PLATES[n].name);
-    assert.equal(s.cls, ["hm-kagetsu", "hm-melty"][n], "the title in its game's colour");
+    assert.equal(s.cls, ["hm-kagetsu", "hm-melty", "hm-cadenza"][n], "the title in its game's colour");
     assert.deepEqual(s.blocks[3], ["extra", n]);
   });
   for (const app of ["android", "desktop"]) assert.equal(tabsFor(app).at(-2), TABS[k], `${app}: the same tab, before PLAY`);
@@ -151,6 +151,7 @@ test("EXTRAS (the user, 2026-12-01): before PLAY ONLINE, Kagetsu Tohya and Melty
   const css = source("style.css");
   assert.match(css, /\.wl-text \.hm-kagetsu h2 \{ color: #f4cf7c; text-shadow: [^}]*rgba\(233, 164, 64, \.55\)/, "Kagetsu's gold, its amber outermost");
   assert.match(css, /\.wl-text \.hm-melty h2 \{ color: #ff4a62; text-shadow: [^}]*rgba\(255, 42, 70, \.8\)/, "Melty's red");
+  assert.match(css, /\.wl-text \.hm-cadenza h2 \{ color: #6aa2ff; text-shadow: [^}]*rgba\(59, 130, 255, \.8\)/, "Act Cadenza's blue (its site's #3b82ff the glow)");
   assert.match(source("js/home.js"), /const part = el\("div", s\.cls \? `hm-part \$\{s\.cls\}` : "hm-part"\);/);
   const home = source("js/home.js");
   // the plates: the panel's own art (quickBarArt), recoloured; the top row stays the panel's blue
@@ -167,7 +168,7 @@ test("EXTRAS (the user, 2026-12-01): before PLAY ONLINE, Kagetsu Tohya and Melty
   // the colour: the art's blue goes to the game's hue, grey stays grey, and the coloured body is made less clear
   const hueOf = ([r, g, b]) => { const max = Math.max(r, g, b), min = Math.min(r, g, b), c = max - min; let h = max === r ? ((g - b) / c) % 6 : max === g ? (b - r) / c + 2 : (r - g) / c + 4; h *= 60; return h < 0 ? h + 360 : h; };
   const px = [24, 194, 255, 136, 128, 128, 128, 200, 0, 29, 73, 97, 110, 195, 255, 20];   // the hover row's blue, a grey, the normal row's edge, the faint glow round a plate
-  for (const [e, lo, hi] of [[EXTRA_PLATES[0], 30, 55], [EXTRA_PLATES[1], 340, 360]]) {
+  for (const [e, lo, hi] of [[EXTRA_PLATES[0], 30, 55], [EXTRA_PLATES[1], 340, 360], [EXTRA_PLATES[2], 208, 232]]) {
     const d = new Uint8ClampedArray(px);
     tintPlate(e.tint)(d);
     for (const at of [0, 8, 12]) { const h = hueOf([d[at], d[at + 1], d[at + 2]]); assert.ok(h >= lo && h <= hi, `${e.plate}: hue ${h.toFixed(0)}`); }

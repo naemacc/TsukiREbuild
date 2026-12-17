@@ -10,7 +10,7 @@ const read = (name) => readFileSync(at(name), "utf8");
 const lines = read("web-dev/assets-manifest.txt").split("\n").filter(Boolean).map((l) => { const [md5, size, ...rest] = l.split(" "); return { md5, size: Number(size), path: rest.join(" ") }; });
 
 test("the manifest lists every asset the site serves: an MD5, a size and a path each, in order, the loose voices and sounds left out", () => {
-  assert.equal(lines.length, 11607);   // 10,517 the translation's, 474 Japanese's own (ja/, 17 of them the apps' packs), 143 Chinese's own (zh/, the patch v3.0; 5 packs), 2 official English (aniplex/), 215 Portuguese (pt/; 7 packs), 256 Russian (ru/, Living FLCL's translation; 9 packs)
+  assert.equal(lines.length, 11654);   // 10,517 the translation's, 474 Japanese's own (ja/, 17 of them the apps' packs), 143 Chinese's own (zh/, the patch v3.0; 5 packs), 2 official English (aniplex/), 215 Portuguese (pt/; 7 packs), 303 Russian (ru/, Living FLCL's translation; 11 packs)
   for (const l of lines) {
     assert.match(l.md5, /^[0-9a-f]{32}$/, l.path);
     assert.ok(Number.isInteger(l.size) && l.size > 0, l.path);
@@ -21,7 +21,7 @@ test("the manifest lists every asset the site serves: an MD5, a size and a path 
   assert.equal(new Set(paths).size, paths.length);
   assert.ok(!paths.some((p) => p.startsWith("voice/") || p.startsWith("se/")), "the site plays those from the packs");
   for (const p of ["text.json", "system.json", "scripts/index.json", "pack/index.json", "gallery.json", "flowchart.json"]) assert.ok(paths.includes(p), p);
-  assert.equal(lines.reduce((n, l) => n + l.size, 0), 3301551935, "3.3 GB");
+  assert.equal(lines.reduce((n, l) => n + l.size, 0), 3312222574, "3.3 GB");
   assert.ok(paths.includes("ja/index.json") && paths.filter((p) => p.startsWith("ja/")).length === 474, "Japanese's own, under ja/");
   assert.ok(paths.includes("zh/index.json") && paths.filter((p) => p.startsWith("zh/")).length === 143, "Chinese's own, under zh/");
   for (const lang of ["ja", "zh"]) assert.ok(paths.includes(`${lang}/pack/index.json`), `${lang}: the apps' packs (build_langpacks.py)`);

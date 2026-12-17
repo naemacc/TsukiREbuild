@@ -3,6 +3,8 @@
 //
 // The file (native 0xa8e30: one buffer of 0x3e7000 bytes, read and written whole) is the system data, 0x1740 bytes at 0, and 140 records of 0x7140
 // bytes at 0x1800 + 0x7200 n (0xb6710 / 0xb67a0): 0-99 the save list's slots, 100-138 the automatic saves, newest first, 139 the quick save.
+// The port reads and writes the system data; the records are the game's own and are carried as they are. The saves made in the port ride in
+// the records the game does not use (CARRY, at the end of this file).
 //
 // The system data, as 0x4ec60 writes it and 0x4ea30 reads it back:
 //   +0       0x3ed or 0, then 1 (+2): there is system data. The 1 is what the game goes by when it starts (0xb5e8c copies the 0x1740 bytes and
@@ -141,4 +143,78 @@ export function writeSystem(state, base = null) {
   const read = state.readBlocks;
   if (read) for (let i = 0; i < G.readBlocks && i < read.length; i++) if (read[i] > sys[G.read + i]) sys[G.read + i] = read[i];
   return sys;
+}
+
+// ---- the port's own saves, carried in the records the game does not use --------------------------------------------------------------------
+// The game has no place for a save made in the port (a record is the engine's own state block, which the port does not keep), so those ride in
+// the file's free records: one whose first word is 0 is never read by the game (0xb6710). A stream of bytes (savefile.js packs the saves into
+// one) is cut into pieces, one a free record, each from +8 with the record's own first words left 0:
+//   "TSKP", the version (16 bits), the piece's number and how many there are (16 bits each), the bytes in this piece (16 bits), the stream's
+//   length and its CRC-32 (32 bits each), then the bytes
+// A record the game uses is never written to, nor one with anything else behind its 0, so a file whose 140 records are all in use carries
+// nothing, and a file with none of the port's pieces comes out as it went in.
+export const CARRY = { magic: [0x54, 0x53, 0x4b, 0x50], version: 1, at: 8, head: 20 };
+CARRY.room = GAME.recordSize - CARRY.at - CARRY.head;   // the bytes a piece holds
+const recordAt = (n) => GAME.records + GAME.stride * n;
+const u32 = (b, o) => (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24)) >>> 0;
+const put32 = (b, o, v) => { b[o] = v & 255; b[o + 1] = (v >>> 8) & 255; b[o + 2] = (v >>> 16) & 255; b[o + 3] = (v >>> 24) & 255; };
+let crcTable = null;
+export function crc32(bytes) {
+  if (!crcTable) crcTable = Uint32Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+  let c = 0xffffffff;
+  for (let i = 0; i < bytes.length; i++) c = crcTable[(c ^ bytes[i]) & 255] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+const isPiece = (file, n) => { const at = recordAt(n) + CARRY.at; return CARRY.magic.every((m, i) => file[at + i] === m); };
+const isEmpty = (file, n) => { const at = recordAt(n); for (let i = 0; i < GAME.stride; i++) if (file[at + i]) return false; return true; };
+// The records a piece may go in: the first word 0 (the game does not read it), and behind it nothing at all or a piece of the port's.
+export function freeRecords(file) {
+  const free = [];
+  if (!(file instanceof Uint8Array) || file.length !== GAME.size) return free;
+  for (let n = 0; n < GAME.slots; n++) if (u16(file, recordAt(n)) === 0 && (isPiece(file, n) || isEmpty(file, n))) free.push(n);
+  return free;
+}
+// The bytes the file has room to carry.
+export const carryRoom = (file) => freeRecords(file).length * CARRY.room;
+// The pieces in the file are taken out (their records are empty again). How many there were.
+export function clearCarried(file) {
+  let n = 0;
+  for (let r = 0; r < GAME.slots; r++) if (u16(file, recordAt(r)) === 0 && isPiece(file, r)) { file.fill(0, recordAt(r), recordAt(r) + GAME.recordSize); n++; }
+  return n;
+}
+// The stream into the file's free records, in place of whatever pieces it had. False when it has not the room (the old pieces are out all the same).
+export function writeCarried(file, stream) {
+  clearCarried(file);
+  if (!stream || !stream.length) return true;
+  const free = freeRecords(file), pieces = Math.ceil(stream.length / CARRY.room);
+  if (pieces > free.length) return false;
+  const crc = crc32(stream);
+  for (let p = 0; p < pieces; p++) {
+    const part = stream.subarray(p * CARRY.room, (p + 1) * CARRY.room), at = recordAt(free[p]) + CARRY.at;
+    file.set(CARRY.magic, at);
+    put16(file, at + 4, CARRY.version); put16(file, at + 6, p); put16(file, at + 8, pieces); put16(file, at + 10, part.length);
+    put32(file, at + 12, stream.length); put32(file, at + 16, crc);
+    file.set(part, at + CARRY.head);
+  }
+  return true;
+}
+// The stream the file carries, or null: no pieces, pieces of another version, one missing (the game has saved over it), or bytes that do not add up.
+export function readCarried(file) {
+  if (!(file instanceof Uint8Array) || file.length !== GAME.size) return null;
+  const parts = new Map();
+  let pieces = -1, total = -1, crc = -1;
+  for (let r = 0; r < GAME.slots; r++) {
+    if (u16(file, recordAt(r)) !== 0 || !isPiece(file, r)) continue;
+    const at = recordAt(r) + CARRY.at;
+    if (u16(file, at + 4) !== CARRY.version) return null;
+    const p = u16(file, at + 6), of = u16(file, at + 8), bytes = u16(file, at + 10), all = u32(file, at + 12), sum = u32(file, at + 16);
+    if (pieces < 0) { pieces = of; total = all; crc = sum; }
+    if (of !== pieces || all !== total || sum !== crc || p >= of || bytes > CARRY.room || parts.has(p)) return null;
+    parts.set(p, file.subarray(at + CARRY.head, at + CARRY.head + bytes));
+  }
+  if (pieces <= 0 || parts.size !== pieces || total > pieces * CARRY.room) return null;
+  const stream = new Uint8Array(total);
+  let at = 0;
+  for (let p = 0; p < pieces; p++) { const part = parts.get(p); if (at + part.length > total) return null; stream.set(part, at); at += part.length; }
+  return at === total && crc32(stream) === crc ? stream : null;
 }

@@ -874,7 +874,9 @@ test("the Back button is the game's own, in touch.js only: it slides in while a 
   const touch = installTouch({ win: r.win, doc: r.doc });
   touch.bind({ ui: r.ui, vm: r.vm, audio: r.audio, act: r.act });
   const back = r.byId("touch-back");
-  assert.match(back.style.cssText, /left:1640px;top:952px;width:280px;height:128px;background-image:url\("\/assets\/ui\/DISP_PARTS_JA\/back_btn\.webp"\);/);
+  // (the picture is the style sheet's, so that a language's own plate replaces it: "Назад", not "Back", in Russian; lang.js localizeStyles)
+  assert.equal(back.style.cssText, "left:1640px;top:952px;width:280px;height:128px;");
+  assert.match(source("touch.css"), /html\.touch #touch-back \{[^}]*background-image: url\("\/assets\/ui\/DISP_PARTS_JA\/back_btn\.webp"\);/);
   assert.equal(back.style.backgroundPosition, "-8px -16px");
   r.frame(5);
   assert.equal(back.style.pointerEvents, "none", "the story has no Back");
@@ -1156,6 +1158,10 @@ test("the title, the column, the config and the lists are laid out for a finger 
   // (the light is added over the page itself, not inside the logo's box, where it would add to nothing)
   assert.match(ui, /this\.titleLogoLayer\(boxed\("t-logo"\), \{ lumi: true, over: page \}\)/);
   assert.match(css, /html\.touch \.t-lumi \{ transform-origin: 240px -480px; transform: translateY\(-48px\) scale\(\.7\); \}/);
+  // The Russian logo's lettering is the canvas's lower 311 rows: twice the scale, its foot where the others' is, its head on the screen
+  assert.match(css, /html\.touch\[lang="ru"\] \.t-logo \{ transform-origin: 960px 720px; transform: translateY\(-242px\) scale\(1\.4\); \}/);
+  assert.match(css, /html\.touch\[lang="ru"\] \.t-lumi \{ transform-origin: 240px 168px; transform: translateY\(-242px\) scale\(1\.4\); \}/);
+  assert.ok(Math.abs((720 - 242) - (72 - T.title.logoUp + 648 * T.title.logo)) < 1 && 720 - 242 - 311 * 1.4 > 0);
   // the column: the same buttons, 112 px apart
   assert.equal(T.columnStep, 112);
   assert.match(ui, /const gap = this\.touch \? TOUCH\.columnStep - M\.step : 0;/);

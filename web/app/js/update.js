@@ -236,6 +236,8 @@ export const UPDATE_TEXT = {
   // a language's files (langPlan), downloaded when its plate is first chosen; `name` the language in English (LANG_NAMES)
   // (the question window holds about 36 letters a line: a longer one wraps into the No / Yes below it)
   askLang: (name, bytes, newer) => (newer ? `${name} needs a download (${sizeText(bytes)}),\nwith the latest update.\nDownload it now?` : `${name} needs a download (${sizeText(bytes)}).\nDownload it now?`),
+  // ... and the device's language, asked about as the app opens (home.js offerLang)
+  offerLang: (name, bytes, newer) => `Play in ${name}?\nIt needs a download (${sizeText(bytes)})${newer ? ",\nwith the latest update." : "."}`,
   langLoading: (name, done, total) => `Downloading ${name}  ${total ? Math.floor((done / total) * 100) : 0}%\nPress to stop`,
   langOffline: (name) => `${name} needs a download.\nNo connection to arcueid.date.`,
   langFailed: (name) => `${name} could not be downloaded. Nothing was changed.`,

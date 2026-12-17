@@ -416,6 +416,7 @@ div.fc-node { pointer-events: none; cursor: default; }
 /* EXTRAS' two titles (home.js EXTRAS_TAB) in their games' colours, with the titles' own three glows in those colours: Kagetsu Tohya's gold
    (#f4cf7c, its amber #e9a440 outermost), Melty Blood Re·ACT's red (#ff2a46, its crimson outermost). */
 .wl-text .hm-kagetsu h2 { color: #f4cf7c; text-shadow: 0 0 5px rgba(255, 224, 150, .95), 0 0 14px rgba(244, 207, 124, .8), 0 0 28px rgba(233, 164, 64, .55), 0 1px 3px rgba(0, 0, 0, .85); }
+.wl-text .hm-cadenza h2 { color: #6aa2ff; text-shadow: 0 0 5px rgba(140, 184, 255, .95), 0 0 14px rgba(59, 130, 255, .8), 0 0 28px rgba(24, 72, 210, .55), 0 1px 3px rgba(0, 0, 0, .85); }
 .wl-text .hm-melty h2 { color: #ff4a62; text-shadow: 0 0 5px rgba(255, 96, 118, .95), 0 0 14px rgba(255, 42, 70, .8), 0 0 28px rgba(200, 16, 40, .55), 0 1px 3px rgba(0, 0, 0, .85); }
 .hm-text > .hm-logo:first-child { margin: 120px auto 44px; }   /* (the page before a plate is chosen: the logo, and a line under it) */
 .hm-tall { display: none; }   /* (the opening page's parts for a phone held upright: touch.css html.upright) */

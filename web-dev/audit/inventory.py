@@ -49,8 +49,7 @@ def main():
     source = rom.read("allscr.mrg")
     entries = mzx.mrgd(source)
     name_bytes = source[entries[0][0]:entries[0][1]]
-    names = [name_bytes[i:i+32].split(b"\r\n")[0].split(b"\0")[0].decode() for i in range(0, len(name_bytes), 32)]
-    names = [n for n in names if n]
+    names = mzx.script_names(name_bytes)
     raw_scripts = []
     for lo, hi in entries[3:]:
         raw = mzx.mzx(source[lo:hi])

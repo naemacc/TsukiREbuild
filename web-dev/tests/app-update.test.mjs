@@ -47,7 +47,7 @@ test("the apps open on the opening page: ABOUT, SAVE DATA, LANGUAGE, EXTRAS and 
   const all = app.flatMap(kinds);
   assert.deepEqual(all.filter((k) => k === "lang"), ["lang"], "the language plates, once");
   assert.ok(!all.includes("gpu"), "no notice about a browser's graphics setting");
-  assert.deepEqual(all.filter((k) => k === "extra"), ["extra", "extra"], "EXTRAS' two plates (the user, 2026-12-01: \"Add this extras tab to android and desktop\")");
+  assert.deepEqual(all.filter((k) => k === "extra"), ["extra", "extra", "extra"], "EXTRAS' three plates (the user, 2026-12-01: \"Add this extras tab to android and desktop\"; the third 2026-12-05)");
   assert.equal(app[3], site[4], "EXTRAS: the same tab as the site's");
   assert.ok(!JSON.stringify(app).includes(".apk") && !JSON.stringify(app).includes("Tsukihime-win-x64.zip"), "no downloads");
   // ABOUT: the site's, but for the notice of which browsers the site works in (the source's section in it, as on the site)
@@ -176,7 +176,7 @@ test("what the page asks of an app goes through one object: the desktop's promis
 
 test("in an app Export's file goes where the player chooses, Import has a file chooser, and a link opens in the system's browser", () => {
   const home = read("web/app/js/home.js"), java = read("web-dev/android/src/date/arcueid/tsukirebuild/MainActivity.java"), desktop = read("web-dev/desktop/main.js");
-  assert.match(home, /const kept = await HOST\.call\("saveFile", \{ name: FILE_NAME, data: toBase64\(file\) \}\);\n          if \(kept\.saved\) say\(SAVE_TEXT\.exported\(kept\.name \|\| FILE_NAME\)\);/, "said only once it is saved, under the name it was given");
+  assert.match(home, /const kept = await HOST\.call\("saveFile", \{ name: FILE_NAME, data: toBase64\(file\) \}\);\n          if \(kept\.saved\) say\(SAVE_TEXT\.exported\(kept\.name \|\| FILE_NAME, saves, of\)\);/, "said only once it is saved, under the name it was given, with how many saves went in it");
   assert.match(home, /if \(HOST && \/\^https:\\\/\\\/\/\.test\(a\.href\)\) \{ e\.preventDefault\(\); HOST\.call\("open", \{ url: a\.href \}\)/);
   // Android: the WebView has no file chooser or downloads of its own
   assert.match(java, /public boolean onShowFileChooser\(WebView v, ValueCallback<Uri\[\]> answer, FileChooserParams params\)/);
